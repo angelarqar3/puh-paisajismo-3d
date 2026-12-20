@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PUH Las Compañías · Visor 3D Paisajismo</title>
+  <style>
+    :root {
+      --bg: rgba(18, 22, 28, 0.82);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f5f7;
+      --muted: #a6b0bd;
+      --accent: #e86a17;
+      --accent-soft: rgba(232, 106, 23, 0.2);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #b8d3e8; color: var(--text); }
+    #canvas-container { width: 100%; height: 100%; position: fixed; inset: 0; }
+
+    /* Loading Overlay */
+    #loader {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: linear-gradient(160deg, #161c24 0%, #243342 100%);
+      transition: opacity 0.5s ease;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    .loader-title { font-size: 1.35rem; font-weight: 600; letter-spacing: 0.02em; margin-bottom: 6px; }
+    .loader-sub { font-size: 0.88rem; color: var(--muted); margin-bottom: 20px; }
+    .bar-wrap { width: min(360px, 80vw); height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+    #loader-pct { margin-top: 10px; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* Top Header */
+    #topbar {
+      position: fixed; top: 14px; left: 14px; z-index: 20;
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+    #topbar h1 { font-size: 0.95rem; font-weight: 600; }
+    #topbar .badge { font-size: 0.72rem; color: #ffd4b8; background: var(--accent-soft); border: 1px solid rgba(232,106,23,0.45); padding: 2px 8px; border-radius: 999px; }
+
+    /* Sidebar Toggle */
+    #toggle-ui {
+      position: fixed; top: 14px; right: 14px; z-index: 25;
+      background: var(--bg); color: var(--text); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 13px; cursor: pointer; font-size: 0.84rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+    #toggle-ui:hover { border-color: var(--accent); }
+
+    /* Sidebar */
+    #sidebar {
+      position: fixed; top: 62px; right: 14px; bottom: 14px; width: 310px; z-index: 20;
+      background: var(--bg); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 14px;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.32);
+      transition: transform 0.28s ease, opacity 0.25s ease;
+    }
+    #sidebar.collapsed { transform: translateX(340px); opacity: 0; pointer-events: none; }
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      flex: 1; padding: 11px 8px; background: transparent; border: none; color: var(--muted);
+      font-size: 0.82rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); background: rgba(255,255,255,0.04); }
+    .panel { flex: 1; overflow-y: auto; padding: 12px; display: none; }
+    .panel.active { display: block; }
+
+    .cat-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 10px 0 6px; }
+    .cat-title:first-child { margin-top: 2px; }
+    .cam-btn {
+      width: 100%; text-align: left; padding: 8px 10px; margin-bottom: 5px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; color: var(--text); cursor: pointer; transition: all 0.15s ease;
+      display: flex; align-items: baseline; gap: 8px;
+    }
+    .cam-btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.22); }
+    .cam-btn.active { background: var(--accent-soft); border-color: var(--accent); }
+    .cam-id { font-size: 0.72rem; font-weight: 700; color: #ffb380; min-width: 46px; }
+    .cam-label { font-size: 0.79rem; line-height: 1.25; }
+
+    .layer-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; margin-bottom: 6px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+      font-size: 0.83rem; cursor: pointer;
+    }
+    .layer-row input { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+
+    .sun-row { display: flex; gap: 6px; margin-top: 10px; }
+    .sun-btn {
+      flex: 1; padding: 7px 6px; font-size: 0.78rem; font-weight: 600;
+      background: rgba(255,255,255,0.06); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+    }
+    .sun-btn.active { background: var(--accent-soft); border-color: var(--accent); }
+
+    /* Bottom Hint */
+    #hint {
+      position: fixed; bottom: 14px; left: 14px; z-index: 15;
+      background: var(--bg); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 12px; font-size: 0.75rem; color: var(--muted);
+    }
+    @media (max-width: 640px) {
+      #sidebar { width: calc(100vw - 28px); top: auto; height: 48vh; }
+      #hint { display: none; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-title">PUH Las Compañías · Maqueta 3D Paisajismo</div>
+    <div class="loader-sub">Cargando terreno, vialidad, curvas de nivel y 5.268 instancias vegetales...</div>
+    <div class="bar-wrap"><div class="bar-fill" id="bar-fill"></div></div>
+    <div id="loader-pct">0%</div>
+  </div>
+
+  <div id="topbar">
+    <h1>PUH Las Compañías · Paisajismo 3D</h1>
+    <span class="badge">La Serena</span>
+  </div>
+
+  <button id="toggle-ui">Panel ☰</button>
+
+  <aside id="sidebar">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="cams">20 Cámaras</button>
+      <button class="tab-btn" data-tab="layers">Capas y Luz</button>
+    </div>
+    <div class="panel active" id="panel-cams"></div>
+    <div class="panel" id="panel-layers">
+      <div class="cat-title">Visibilidad de Capas</div>
+      <div id="layer-list"></div>
+      <div class="cat-title" style="margin-top:14px;">Iluminación Solar</div>
+      <div class="sun-row">
+        <button class="sun-btn active" data-sun="morning">10:30 AM</button>
+        <button class="sun-btn" data-sun="noon">Mediodía</button>
+        <button class="sun-btn" data-sun="golden">Atardecer</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="hint">Izq: Orbitar · Der: Desplazar · Rueda: Zoom · ←/→: Cambiar cámara</div>
+  <div id="canvas-container"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xc8dff2);
+    scene.fog = new THREE.FogExp2(0xc8dff2, 0.00018);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.3, 18000);
+    camera.position.set(-20, 85, -235);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxDistance = 6000;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.target.set(260, 36, -115);
+
+    // Lighting
+    const hemi = new THREE.HemisphereLight(0xdceeff, 0x8f7a62, 0.85);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff5e4, 2.2);
+    sun.position.set(600, 900, 500);
+    scene.add(sun);
+
+    // Layer buckets
+    const layerBuckets = {
+      'Curvas de nivel': [],
+      'Textos 3D Lotes': [],
+      'Textos 3D Vías': [],
+      'Árboles': [],
+      'Arbustos, Hierbas y Suculentas': [],
+      'Módulos Banca': [],
+      'Senderos y Pircas': [],
+      'Vialidad y Terreno': [],
+    };
+    const treeKeys = ['maiten', 'molle', 'guayacan', 'chanar', 'aromo', 'pimiento'];
+    const lowKeys = ['sosa', 'panza', 'tabaco', 'suspiro', 'varilla', 'palo', 'stipa', 'alstro', 'malvilla', 'coiron', 'eryngium', 'helenium', 'hierba', 'oreja', 'chagual', 'copiapoa', 'quisquito'];
+
+    function classifyNode(obj) {
+      const n = (obj.name || '').toLowerCase();
+      if (n.includes('curvas_')) return 'Curvas de nivel';
+      if (n.includes('textos_lotes')) return 'Textos 3D Lotes';
+      if (n.includes('textos_vias')) return 'Textos 3D Vías';
+      if (n.includes('modulo_banca')) return 'Módulos Banca';
+      if (n.includes('senderos_maicillo') || n.includes('pircas_piedra') || n.includes('microterrazas') || n.includes('borde_piedra')) return 'Senderos y Pircas';
+      if (n.startsWith('puh_')) {
+        if (treeKeys.some(k => n.includes(k))) return 'Árboles';
+        if (lowKeys.some(k => n.includes(k))) return 'Arbustos, Hierbas y Suculentas';
+      }
+      return 'Vialidad y Terreno';
+    }
+
+    // Build Layer UI
+    const layerList = document.getElementById('layer-list');
+    Object.keys(layerBuckets).forEach(label => {
+      const row = document.createElement('label');
+      row.className = 'layer-row';
+      row.innerHTML = `<span>${label}</span><input type="checkbox" checked />`;
+      const cb = row.querySelector('input');
+      cb.addEventListener('change', () => {
+        layerBuckets[label].forEach(o => { o.visible = cb.checked; });
+      });
+      layerList.appendChild(row);
+    });
+
+    // Camera transition state
+    let camerasData = [];
+    let activeCamIdx = 1;
+    let anim = null;
+
+    function flyToCamera(idx) {
+      if (!camerasData[idx]) return;
+      activeCamIdx = idx;
+      const c = camerasData[idx];
+      document.querySelectorAll('.cam-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      const fov = 2 * Math.atan(24 / (2 * (c.lens_mm || 35))) * (180 / Math.PI);
+      camera.fov = Math.max(25, Math.min(68, fov));
+      camera.updateProjectionMatrix();
+      anim = {
+        t0: performance.now(),
+        dur: 950,
+        p0: camera.position.clone(),
+        p1: new THREE.Vector3(...c.pos),
+        tStart: controls.target.clone(),
+        tEnd: new THREE.Vector3(...c.target),
+      };
+    }
+
+    // Load Cameras JSON
+    fetch('./cameras_web.json')
+      .then(r => r.json())
+      .then(data => {
+        camerasData = data.cameras || [];
+        const panel = document.getElementById('panel-cams');
+        const catNames = {
+          aerea: 'Vistas Aéreas',
+          sendero: 'Senderos de Maicillo',
+          mobiliario: 'Módulos Banca',
+          pirca: 'Pircas AV 02',
+          bandejon: 'Bandejón Central',
+          hidraulica: 'Obras Hidráulicas',
+        };
+        let lastCat = null;
+        camerasData.forEach((c, idx) => {
+          if (c.category !== lastCat) {
+            const h = document.createElement('div');
+            h.className = 'cat-title';
+            h.textContent = catNames[c.category] || c.category;
+            panel.appendChild(h);
+            lastCat = c.category;
+          }
+          const btn = document.createElement('button');
+          btn.className = 'cam-btn' + (idx === activeCamIdx ? ' active' : '');
+          btn.innerHTML = `<span class="cam-id">${c.id.replace('PUH_', '')}</span><span class="cam-label">${c.title}</span>`;
+          btn.addEventListener('click', () => flyToCamera(idx));
+          panel.appendChild(btn);
+        });
+        if (camerasData[activeCamIdx]) {
+          camera.position.set(...camerasData[activeCamIdx].pos);
+          controls.target.set(...camerasData[activeCamIdx].target);
+          controls.update();
+        }
+      });
+
+    // Load Split GLBs (base Draco + instanced plants)
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
+
+    const barFill = document.getElementById('bar-fill');
+    const loaderPct = document.getElementById('loader-pct');
+    const loaderEl = document.getElementById('loader');
+
+    function registerScene(gltfScene) {
+      scene.add(gltfScene);
+      gltfScene.traverse((obj) => {
+        if (obj.isMesh) {
+          const cat = classifyNode(obj);
+          layerBuckets[cat].push(obj);
+          if (obj.material) {
+            obj.material.side = THREE.DoubleSide;
+          }
+        }
+      });
+    }
+
+    loader.load(
+      './puh_base.glb',
+      (gltfBase) => {
+        registerScene(gltfBase.scene);
+        barFill.style.width = '75%';
+        loaderPct.textContent = '75% · Cargando 5.268 instancias vegetales...';
+        loader.load(
+          './puh_plantas.glb',
+          (gltfPlantas) => {
+            registerScene(gltfPlantas.scene);
+            barFill.style.width = '100%';
+            loaderPct.textContent = '100%';
+            setTimeout(() => loaderEl.classList.add('hidden'), 250);
+          },
+          undefined,
+          (err) => {
+            console.error(err);
+            setTimeout(() => loaderEl.classList.add('hidden'), 250);
+          }
+        );
+      },
+      (xhr) => {
+        if (xhr.total > 0) {
+          const pct = Math.min(72, Math.round((xhr.loaded / xhr.total) * 72));
+          barFill.style.width = pct + '%';
+          loaderPct.textContent = `${pct}% (${(xhr.loaded / 1048576).toFixed(1)} MB)`;
+        } else {
+          loaderPct.textContent = `${(xhr.loaded / 1048576).toFixed(1)} MB descargados...`;
+        }
+      },
+      (err) => {
+        console.error(err);
+        loaderPct.textContent = 'Error cargando el modelo GLB.';
+      }
+    );
+
+    // UI Tabs & Sun Presets
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+    document.getElementById('toggle-ui').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+    });
+    document.querySelectorAll('.sun-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sun-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (btn.dataset.sun === 'morning') {
+          sun.position.set(600, 900, 500); sun.color.setHex(0xfff5e4); sun.intensity = 2.2;
+          scene.background.setHex(0xc8dff2); scene.fog.color.setHex(0xc8dff2);
+        } else if (btn.dataset.sun === 'noon') {
+          sun.position.set(120, 1400, 180); sun.color.setHex(0xffffff); sun.intensity = 2.4;
+          scene.background.setHex(0xd6e8f8); scene.fog.color.setHex(0xd6e8f8);
+        } else {
+          sun.position.set(-900, 320, 420); sun.color.setHex(0xffb478); sun.intensity = 2.0;
+          scene.background.setHex(0xe8c4a8); scene.fog.color.setHex(0xe8c4a8);
+        }
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!camerasData.length) return;
+      if (e.key === 'ArrowRight') flyToCamera((activeCamIdx + 1) % camerasData.length);
+      if (e.key === 'ArrowLeft') flyToCamera((activeCamIdx - 1 + camerasData.length) % camerasData.length);
+    });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (anim) {
+        const u = Math.min(1, (performance.now() - anim.t0) / anim.dur);
+        const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        camera.position.lerpVectors(anim.p0, anim.p1, ease);
+        controls.target.lerpVectors(anim.tStart, anim.tEnd, ease);
+        if (u >= 1) anim = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

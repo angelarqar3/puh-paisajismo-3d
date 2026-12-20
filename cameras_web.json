@@ -1,0 +1,325 @@
+{
+  "project": "PUH Las Compañías - Paisajismo 3D",
+  "cameras": [
+    {
+      "id": "PUH_CAM_01",
+      "title": "Vista aérea general del corredor PUH Las Compañías",
+      "category": "aerea",
+      "lens_mm": 35.0,
+      "pos": [
+        -650.0,
+        380.0,
+        550.0
+      ],
+      "target": [
+        80.0,
+        30.0,
+        -120.0
+      ]
+    },
+    {
+      "id": "PUH_CAM_02",
+      "title": "Vista aérea oblicua del Bandejón Central y Av. Fundición",
+      "category": "aerea",
+      "lens_mm": 35.0,
+      "pos": [
+        -20.0,
+        85.0,
+        -235.0
+      ],
+      "target": [
+        260.0,
+        36.0,
+        -115.0
+      ]
+    },
+    {
+      "id": "PUH_CAM_03",
+      "title": "Vista aérea oblicua de Ladera AV 02 con Pircas y Senderos",
+      "category": "aerea",
+      "lens_mm": 35.0,
+      "pos": [
+        -215.0,
+        72.0,
+        -105.0
+      ],
+      "target": [
+        -155.0,
+        26.0,
+        -182.0
+      ]
+    },
+    {
+      "id": "PUH_CAM_04",
+      "title": "Vista aérea media del Núcleo Parque AV 13-14 y Módulos Banca",
+      "category": "aerea",
+      "lens_mm": 35.0,
+      "pos": [
+        390.0,
+        105.0,
+        120.0
+      ],
+      "target": [
+        525.0,
+        44.0,
+        -35.0
+      ]
+    },
+    {
+      "id": "PUH_CAM_05",
+      "title": "Sendero de maicillo en Parque Lineal AV 12 (sector norte)",
+      "category": "sendero",
+      "lens_mm": 28.0,
+      "pos": [
+        252.549,
+        40.486,
+        -132.406
+      ],
+      "target": [
+        237.128,
+        39.994,
+        -138.857
+      ]
+    },
+    {
+      "id": "PUH_CAM_06",
+      "title": "Sendero peatonal en Parque Lineal AV 15 (sector sur)",
+      "category": "sendero",
+      "lens_mm": 28.0,
+      "pos": [
+        229.904,
+        39.894,
+        -88.861
+      ],
+      "target": [
+        216.776,
+        39.523,
+        -96.711
+      ]
+    },
+    {
+      "id": "PUH_CAM_07",
+      "title": "Sendero sinuoso en Núcleo Parque AV 14",
+      "category": "sendero",
+      "lens_mm": 28.0,
+      "pos": [
+        518.388,
+        44.445,
+        78.368
+      ],
+      "target": [
+        512.08,
+        43.441,
+        93.103
+      ]
+    },
+    {
+      "id": "PUH_CAM_08",
+      "title": "Sendero de gran extensión en Parque AV 01 (sector norte)",
+      "category": "sendero",
+      "lens_mm": 28.0,
+      "pos": [
+        -581.685,
+        31.599,
+        -493.655
+      ],
+      "target": [
+        -561.844,
+        31.28,
+        -485.427
+      ]
+    },
+    {
+      "id": "PUH_CAM_09",
+      "title": "Sendero en pendiente de ladera oriente AV 13",
+      "category": "sendero",
+      "lens_mm": 28.0,
+      "pos": [
+        614.121,
+        52.825,
+        -116.876
+      ],
+      "target": [
+        622.179,
+        53.454,
+        -131.584
+      ]
+    },
+    {
+      "id": "PUH_CAM_10",
+      "title": "Módulo Zona Estar – Banca Hormigón en AV 12 (acceso poniente)",
+      "category": "mobiliario",
+      "lens_mm": 30.0,
+      "pos": [
+        109.078,
+        35.92,
+        -157.697
+      ],
+      "target": [
+        116.403,
+        34.82,
+        -163.746
+      ]
+    },
+    {
+      "id": "PUH_CAM_11",
+      "title": "Módulo Zona Estar – Banca Hormigón en AV 12 (tramo central)",
+      "category": "mobiliario",
+      "lens_mm": 30.0,
+      "pos": [
+        236.552,
+        40.065,
+        -122.183
+      ],
+      "target": [
+        233.373,
+        38.965,
+        -131.135
+      ]
+    },
+    {
+      "id": "PUH_CAM_12",
+      "title": "Módulo Zona Estar – Banca Hormigón en AV 15 (costado sur)",
+      "category": "mobiliario",
+      "lens_mm": 30.0,
+      "pos": [
+        253.922,
+        40.709,
+        -102.212
+      ],
+      "target": [
+        246.597,
+        39.609,
+        -96.163
+      ]
+    },
+    {
+      "id": "PUH_CAM_13",
+      "title": "Módulo Zona Estar – Banca Hormigón en Núcleo AV 14",
+      "category": "mobiliario",
+      "lens_mm": 30.0,
+      "pos": [
+        549.806,
+        46.023,
+        44.551
+      ],
+      "target": [
+        544.785,
+        44.923,
+        36.486
+      ]
+    },
+    {
+      "id": "PUH_CAM_14",
+      "title": "Pirca de piedra seca en corte, microterraza y sendero (AV 02 medio)",
+      "category": "pirca",
+      "lens_mm": 28.0,
+      "pos": [
+        -163.48,
+        31.461,
+        -170.71
+      ],
+      "target": [
+        -181.03,
+        30.765,
+        -164.43
+      ]
+    },
+    {
+      "id": "PUH_CAM_15",
+      "title": "Sistema de pircas escalonadas, microterrazas y suculentas (AV 02)",
+      "category": "pirca",
+      "lens_mm": 28.0,
+      "pos": [
+        -227.24,
+        31.327,
+        -143.49
+      ],
+      "target": [
+        -197.78,
+        29.974,
+        -142.64
+      ]
+    },
+    {
+      "id": "PUH_CAM_16",
+      "title": "Pirca inferior AV 02 y transición hacia parque de ladera",
+      "category": "pirca",
+      "lens_mm": 28.0,
+      "pos": [
+        -161.48,
+        29.325,
+        -132.05
+      ],
+      "target": [
+        -195.84,
+        29.242,
+        -130.37
+      ]
+    },
+    {
+      "id": "PUH_CAM_17",
+      "title": "Bandejón Central Av. Fundición (tramo poniente) y arbolado de Aromos",
+      "category": "bandejon",
+      "lens_mm": 28.0,
+      "pos": [
+        98.0,
+        34.905,
+        -158.0
+      ],
+      "target": [
+        155.0,
+        36.774,
+        -140.0
+      ]
+    },
+    {
+      "id": "PUH_CAM_18",
+      "title": "Bandejón Central Av. Fundición (tramo oriente) con ciclovía y parques",
+      "category": "bandejon",
+      "lens_mm": 28.0,
+      "pos": [
+        385.0,
+        44.377,
+        -76.5
+      ],
+      "target": [
+        455.0,
+        46.165,
+        -56.0
+      ]
+    },
+    {
+      "id": "PUH_CAM_19",
+      "title": "Atravieso de Canal N1 integrado con ladera verde AV 02 y vialidad",
+      "category": "hidraulica",
+      "lens_mm": 30.0,
+      "pos": [
+        -108.0,
+        27.737,
+        -138.0
+      ],
+      "target": [
+        -78.0,
+        24.5,
+        -165.0
+      ]
+    },
+    {
+      "id": "PUH_CAM_20",
+      "title": "Atravieso de Canal N2 bajo Av. Panorámica y taludes verdes",
+      "category": "hidraulica",
+      "lens_mm": 30.0,
+      "pos": [
+        -362.0,
+        8.862,
+        108.0
+      ],
+      "target": [
+        -328.0,
+        7.0,
+        78.0
+      ]
+    }
+  ]
+}
