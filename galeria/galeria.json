@@ -1,0 +1,125 @@
+{
+  "count": 20,
+  "items": [
+    {
+      "id": 2,
+      "category": "Conjunto",
+      "title": "Vista de Conjunto 02 · Corredor y Laderas",
+      "src": "./galeria/render_02.jpg"
+    },
+    {
+      "id": 3,
+      "category": "Conjunto",
+      "title": "Vista de Conjunto 03 · Parque y Vialidad",
+      "src": "./galeria/render_03.jpg"
+    },
+    {
+      "id": 4,
+      "category": "Conjunto",
+      "title": "Vista de Conjunto 04 · Detalle Urbano",
+      "src": "./galeria/render_04.jpg"
+    },
+    {
+      "id": 5,
+      "category": "Conjunto",
+      "title": "Panorámica SW con Cordón de Cerros",
+      "src": "./galeria/render_05.jpg"
+    },
+    {
+      "id": 6,
+      "category": "Conjunto",
+      "title": "Perfil Topográfico desde el Oeste",
+      "src": "./galeria/render_06.jpg"
+    },
+    {
+      "id": 7,
+      "category": "Conjunto",
+      "title": "Eje Av. Fundición y Bandejón Central",
+      "src": "./galeria/render_07.jpg"
+    },
+    {
+      "id": 8,
+      "category": "Conjunto",
+      "title": "Ladera AV 02 y Sistema de 5 Pircas",
+      "src": "./galeria/render_08.jpg"
+    },
+    {
+      "id": 9,
+      "category": "Conjunto",
+      "title": "Núcleo Oriente AV 13-14 contra el Cerro",
+      "src": "./galeria/render_09.jpg"
+    },
+    {
+      "id": 10,
+      "category": "Conjunto",
+      "title": "Panorámica de Norte a Sur (Lotes y Parque)",
+      "src": "./galeria/render_10.jpg"
+    },
+    {
+      "id": 11,
+      "category": "Conjunto",
+      "title": "Ascenso Av. Panorámica desde el Sur",
+      "src": "./galeria/render_11.jpg"
+    },
+    {
+      "id": 12,
+      "category": "Conjunto",
+      "title": "Diagonal SE sobre Quebradas y Corredor Verde",
+      "src": "./galeria/render_12.jpg"
+    },
+    {
+      "id": 13,
+      "category": "Conjunto",
+      "title": "Cenital Oblicua Maestra 8×8 km",
+      "src": "./galeria/render_13.jpg"
+    },
+    {
+      "id": 14,
+      "category": "Peatonal",
+      "title": "Sendero de Maicillo · Parque Lineal AV 12",
+      "src": "./galeria/render_14.jpg"
+    },
+    {
+      "id": 15,
+      "category": "Peatonal",
+      "title": "Sendero Sinuoso · Núcleo Parque AV 14",
+      "src": "./galeria/render_15.jpg"
+    },
+    {
+      "id": 16,
+      "category": "Peatonal",
+      "title": "Módulo Zona Estar · Banca Hormigón H-30 (AV 12)",
+      "src": "./galeria/render_16.jpg"
+    },
+    {
+      "id": 17,
+      "category": "Peatonal",
+      "title": "Módulo Banca y Bicicleteros Naranjos (AV 15)",
+      "src": "./galeria/render_17.jpg"
+    },
+    {
+      "id": 18,
+      "category": "Peatonal",
+      "title": "Pirca de Piedra Seca, Microterraza y Sendero (AV 02)",
+      "src": "./galeria/render_18.jpg"
+    },
+    {
+      "id": 19,
+      "category": "Peatonal",
+      "title": "Pircas Escalonadas y Flora Xerófila (AV 02)",
+      "src": "./galeria/render_19.jpg"
+    },
+    {
+      "id": 20,
+      "category": "Peatonal",
+      "title": "Bandejón Central Av. Fundición con Aromos",
+      "src": "./galeria/render_20.jpg"
+    },
+    {
+      "id": 21,
+      "category": "Peatonal",
+      "title": "Obra Hidráulica Atravieso Canal N1 y Talud Verde",
+      "src": "./galeria/render_21.jpg"
+    }
+  ]
+}

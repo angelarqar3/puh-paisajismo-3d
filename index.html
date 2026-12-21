@@ -118,6 +118,48 @@
     }
     .sun-btn.active { background: var(--accent-soft); border-color: var(--accent); }
 
+    /* Gallery Grid in Sidebar */
+    .gal-filter { display: flex; gap: 5px; margin-bottom: 10px; }
+    .gal-fbtn {
+      flex: 1; padding: 5px 4px; font-size: 0.74rem; font-weight: 600;
+      background: rgba(255,255,255,0.05); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 7px; cursor: pointer;
+    }
+    .gal-fbtn.active { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+    .gal-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    .gal-card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 9px; overflow: hidden; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .gal-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .gal-card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+    .gal-cap { padding: 6px 8px; font-size: 0.76rem; color: var(--text); line-height: 1.25; }
+    .gal-tag { font-size: 0.66rem; color: #ffb380; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+
+    /* Lightbox Modal */
+    #lightbox {
+      position: fixed; inset: 0; z-index: 80; display: none;
+      background: rgba(8, 11, 16, 0.92); backdrop-filter: blur(10px);
+      align-items: center; justify-content: center; flex-direction: column; padding: 20px;
+    }
+    #lightbox.open { display: flex; }
+    #lb-img { max-width: 92vw; max-height: 78vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.14); }
+    #lb-bar { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+    #lb-title { font-size: 0.95rem; font-weight: 600; color: #f3f5f7; text-align: center; }
+    .lb-btn {
+      background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 9px; padding: 7px 14px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+    }
+    .lb-btn:hover { background: var(--accent); border-color: var(--accent); }
+    #lb-close { position: fixed; top: 18px; right: 20px; }
+
+    /* QR Button in Topbar */
+    #btn-qr {
+      background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+    }
+    #btn-qr:hover { border-color: var(--accent); color: #ffd4b8; }
+
     @media (max-width: 640px) {
       #sidebar { width: calc(100vw - 28px); top: auto; bottom: 72px; height: 42vh; }
     }
@@ -142,6 +184,7 @@
   <div id="topbar">
     <h1>PUH Las Compañías · Paisajismo 3D</h1>
     <span class="badge">Esri 8×8 km + Día/Noche</span>
+    <button id="btn-qr" title="Mostrar código QR del visor">QR</button>
   </div>
 
   <button id="toggle-ui">Panel ☰</button>
@@ -149,7 +192,8 @@
   <aside id="sidebar">
     <div class="tabs">
       <button class="tab-btn active" data-tab="cams">30 Cámaras</button>
-      <button class="tab-btn" data-tab="layers">Capas y Luz</button>
+      <button class="tab-btn" data-tab="layers">Capas</button>
+      <button class="tab-btn" data-tab="gallery">Galería IA</button>
     </div>
     <div class="panel active" id="panel-cams"></div>
     <div class="panel" id="panel-layers">
@@ -167,7 +211,25 @@
         <input type="checkbox" id="toggle-shadows" checked />
       </label>
     </div>
+    <div class="panel" id="panel-gallery">
+      <div class="gal-filter">
+        <button class="gal-fbtn active" data-gf="all">Todas (20)</button>
+        <button class="gal-fbtn" data-gf="Conjunto">Conjunto</button>
+        <button class="gal-fbtn" data-gf="Peatonal">Peatonal</button>
+      </div>
+      <div class="gal-grid" id="gal-grid"></div>
+    </div>
   </aside>
+
+  <div id="lightbox">
+    <button class="lb-btn" id="lb-close">✕ Cerrar</button>
+    <img id="lb-img" src="" alt="Render PUH Las Compañías" />
+    <div id="lb-bar">
+      <button class="lb-btn" id="lb-prev">← Anterior</button>
+      <div id="lb-title"></div>
+      <button class="lb-btn" id="lb-next">Siguiente →</button>
+    </div>
+  </div>
 
   <div id="timebar">
     <span id="time-label">10:15</span>
@@ -856,7 +918,74 @@
       renderer.shadowMap.enabled = e.target.checked;
     });
 
+    // Galería de Renders IA + Lightbox + QR Modal
+    let galleryItems = [];
+    let filteredGallery = [];
+    let lbIndex = 0;
+    const lbEl = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lb-img');
+    const lbTitle = document.getElementById('lb-title');
+
+    function openLightbox(idx) {
+      if (!filteredGallery[idx]) return;
+      lbIndex = idx;
+      const it = filteredGallery[idx];
+      lbImg.src = it.src;
+      lbTitle.textContent = `${idx + 1} / ${filteredGallery.length} · ${it.title}`;
+      document.getElementById('lb-prev').style.display = '';
+      document.getElementById('lb-next').style.display = '';
+      lbEl.classList.add('open');
+    }
+
+    function renderGalleryGrid(filter) {
+      filteredGallery = filter === 'all' ? galleryItems : galleryItems.filter(it => it.category === filter);
+      const grid = document.getElementById('gal-grid');
+      grid.innerHTML = '';
+      filteredGallery.forEach((it, idx) => {
+        const card = document.createElement('div');
+        card.className = 'gal-card';
+        card.innerHTML = `<img src="${it.src}" loading="lazy" alt="${it.title}" /><div class="gal-cap"><div class="gal-tag">${it.category}</div>${it.title}</div>`;
+        card.addEventListener('click', () => openLightbox(idx));
+        grid.appendChild(card);
+      });
+    }
+
+    fetch('./galeria/galeria.json')
+      .then(r => r.json())
+      .then(data => {
+        galleryItems = data.items || [];
+        renderGalleryGrid('all');
+      })
+      .catch(() => {});
+
+    document.querySelectorAll('.gal-fbtn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.gal-fbtn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderGalleryGrid(btn.dataset.gf);
+      });
+    });
+
+    document.getElementById('lb-close').addEventListener('click', () => lbEl.classList.remove('open'));
+    lbEl.addEventListener('click', (e) => { if (e.target === lbEl) lbEl.classList.remove('open'); });
+    document.getElementById('lb-prev').addEventListener('click', () => openLightbox((lbIndex - 1 + filteredGallery.length) % filteredGallery.length));
+    document.getElementById('lb-next').addEventListener('click', () => openLightbox((lbIndex + 1) % filteredGallery.length));
+
+    document.getElementById('btn-qr').addEventListener('click', () => {
+      lbImg.src = './qr_visor_3d.png';
+      lbTitle.textContent = 'Escanea el QR para abrir el Visor 3D en tu celular o tablet';
+      document.getElementById('lb-prev').style.display = 'none';
+      document.getElementById('lb-next').style.display = 'none';
+      lbEl.classList.add('open');
+    });
+
     window.addEventListener('keydown', (e) => {
+      if (lbEl.classList.contains('open')) {
+        if (e.key === 'Escape') lbEl.classList.remove('open');
+        if (e.key === 'ArrowRight' && filteredGallery.length) openLightbox((lbIndex + 1) % filteredGallery.length);
+        if (e.key === 'ArrowLeft' && filteredGallery.length) openLightbox((lbIndex - 1 + filteredGallery.length) % filteredGallery.length);
+        return;
+      }
       if (!camerasData.length) return;
       if (e.key === 'ArrowRight') flyToCamera((activeCamIdx + 1) % camerasData.length);
       if (e.key === 'ArrowLeft') flyToCamera((activeCamIdx - 1 + camerasData.length) % camerasData.length);
