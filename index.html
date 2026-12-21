@@ -6,15 +6,15 @@
   <title>PUH Las Compañías · Visor 3D Paisajismo</title>
   <style>
     :root {
-      --bg: rgba(16, 20, 26, 0.84);
+      --bg: rgba(16, 20, 26, 0.86);
       --border: rgba(255, 255, 255, 0.14);
       --text: #f3f5f7;
       --muted: #a6b0bd;
       --accent: #e86a17;
-      --accent-soft: rgba(232, 106, 23, 0.22);
+      --accent-soft: rgba(232, 106, 23, 0.24);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #9ec5e6; color: var(--text); }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #101620; color: var(--text); }
     #canvas-container { width: 100%; height: 100%; position: fixed; inset: 0; }
 
     #loader {
@@ -40,6 +40,28 @@
     #topbar h1 { font-size: 0.95rem; font-weight: 600; }
     #topbar .badge { font-size: 0.72rem; color: #ffd4b8; background: var(--accent-soft); border: 1px solid rgba(232,106,23,0.45); padding: 2px 8px; border-radius: 999px; }
 
+    /* Floating Time-of-Day Bar */
+    #timebar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 22;
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 9px 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+      min-width: min(460px, 92vw);
+    }
+    #time-label { font-size: 0.85rem; font-weight: 700; min-width: 52px; font-variant-numeric: tabular-nums; color: #ffd4b8; }
+    #time-slider { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    #time-play {
+      background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    #time-play.active { background: var(--accent-soft); border-color: var(--accent); }
+    #night-pill {
+      font-size: 0.72rem; padding: 3px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); color: var(--muted); white-space: nowrap;
+    }
+    #night-pill.on { background: rgba(255, 196, 92, 0.22); color: #ffd88a; border: 1px solid rgba(255, 196, 92, 0.5); }
+
     #toggle-ui {
       position: fixed; top: 14px; right: 14px; z-index: 25;
       background: var(--bg); color: var(--text); backdrop-filter: blur(12px);
@@ -50,7 +72,7 @@
     #toggle-ui:hover { border-color: var(--accent); }
 
     #sidebar {
-      position: fixed; top: 62px; right: 14px; bottom: 14px; width: 310px; z-index: 20;
+      position: fixed; top: 62px; right: 14px; bottom: 72px; width: 310px; z-index: 20;
       background: var(--bg); backdrop-filter: blur(14px);
       border: 1px solid var(--border); border-radius: 14px;
       display: flex; flex-direction: column; overflow: hidden;
@@ -77,7 +99,7 @@
     }
     .cam-btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.22); }
     .cam-btn.active { background: var(--accent-soft); border-color: var(--accent); }
-    .cam-id { font-size: 0.72rem; font-weight: 700; color: #ffb380; min-width: 46px; }
+    .cam-id { font-size: 0.72rem; font-weight: 700; color: #ffb380; min-width: 68px; }
     .cam-label { font-size: 0.79rem; line-height: 1.25; }
 
     .layer-row {
@@ -88,23 +110,16 @@
     }
     .layer-row input { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
 
-    .sun-row { display: flex; gap: 6px; margin-top: 8px; }
+    .sun-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
     .sun-btn {
-      flex: 1; padding: 7px 6px; font-size: 0.78rem; font-weight: 600;
+      padding: 7px 6px; font-size: 0.78rem; font-weight: 600;
       background: rgba(255,255,255,0.06); color: var(--text);
       border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
     }
     .sun-btn.active { background: var(--accent-soft); border-color: var(--accent); }
 
-    #hint {
-      position: fixed; bottom: 14px; left: 14px; z-index: 15;
-      background: var(--bg); backdrop-filter: blur(10px);
-      border: 1px solid var(--border); border-radius: 10px;
-      padding: 7px 12px; font-size: 0.75rem; color: var(--muted);
-    }
     @media (max-width: 640px) {
-      #sidebar { width: calc(100vw - 28px); top: auto; height: 48vh; }
-      #hint { display: none; }
+      #sidebar { width: calc(100vw - 28px); top: auto; bottom: 72px; height: 42vh; }
     }
   </style>
   <script type="importmap">
@@ -119,14 +134,14 @@
 <body>
   <div id="loader">
     <div class="loader-title">PUH Las Compañías · Maqueta 3D Paisajismo</div>
-    <div class="loader-sub">Generando texturas PBR, cielo físico y cargando 5.268 instancias...</div>
+    <div class="loader-sub">Cargando terreno Esri 8×8 km, vegetación botánica y luminarias nocturnas...</div>
     <div class="bar-wrap"><div class="bar-fill" id="bar-fill"></div></div>
     <div id="loader-pct">0%</div>
   </div>
 
   <div id="topbar">
     <h1>PUH Las Compañías · Paisajismo 3D</h1>
-    <span class="badge">Esri 8×8 km + Botánico</span>
+    <span class="badge">Esri 8×8 km + Día/Noche</span>
   </div>
 
   <button id="toggle-ui">Panel ☰</button>
@@ -140,11 +155,12 @@
     <div class="panel" id="panel-layers">
       <div class="cat-title">Visibilidad de Capas</div>
       <div id="layer-list"></div>
-      <div class="cat-title" style="margin-top:14px;">Iluminación Solar Física</div>
+      <div class="cat-title" style="margin-top:14px;">Accesos Rápidos de Hora</div>
       <div class="sun-row">
-        <button class="sun-btn active" data-sun="morning">10:30 AM</button>
-        <button class="sun-btn" data-sun="noon">Mediodía</button>
-        <button class="sun-btn" data-sun="golden">Atardecer</button>
+        <button class="sun-btn" data-hour="7.25">Amanecer 07:15</button>
+        <button class="sun-btn active" data-hour="10.25">Mañana 10:15</button>
+        <button class="sun-btn" data-hour="18.25">Atardecer 18:15</button>
+        <button class="sun-btn" data-hour="21.5">Noche 21:30</button>
       </div>
       <label class="layer-row" style="margin-top:10px;">
         <span>Sombras en tiempo real</span>
@@ -153,7 +169,13 @@
     </div>
   </aside>
 
-  <div id="hint">Izq: Orbitar · Der: Desplazar · Rueda: Zoom · ←/→: Cambiar cámara</div>
+  <div id="timebar">
+    <span id="time-label">10:15</span>
+    <input type="range" id="time-slider" min="0" max="24" step="0.1" value="10.25" />
+    <button id="time-play">▶ Ciclo</button>
+    <span id="night-pill">☀ Día</span>
+  </div>
+
   <div id="canvas-container"></div>
 
   <script type="module">
@@ -165,16 +187,16 @@
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0xd6e6f5, 0.00014);
+    scene.fog = new THREE.FogExp2(0xc9d9e8, 0.00013);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.3, 18000);
-    camera.position.set(-20, 85, -235);
+    camera.position.set(-850, 410, 820);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.92;
+    renderer.toneMappingExposure = 0.54; // Exposición equilibrada (sin sobreexposición)
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
@@ -186,27 +208,36 @@
     controls.dampingFactor = 0.07;
     controls.maxDistance = 5500;
     controls.maxPolarAngle = Math.PI * 0.495;
-    controls.target.set(260, 36, -115);
+    controls.target.set(80, 35, -120);
 
     // -----------------------------------------------------------------------
-    // Cielo Físico (Rayleigh/Mie) + IBL PMREM + Sol con Sombras Dinámicas
+    // Cielo Físico + Estrellas Nocturnas + Sol/Luna + Luces Automáticas
     // -----------------------------------------------------------------------
     const sky = new Sky();
     sky.scale.setScalar(16000);
     scene.add(sky);
     const skyUniforms = sky.material.uniforms;
-    skyUniforms['turbidity'].value = 3.2;
-    skyUniforms['rayleigh'].value = 1.6;
-    skyUniforms['mieCoefficient'].value = 0.004;
-    skyUniforms['mieDirectionalG'].value = 0.82;
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    let envRT = null;
+    // Estrellas sutiles para la noche
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(900 * 3);
+    for (let i = 0; i < 900; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(0.15 + Math.random() * 0.85);
+      const R = 9500;
+      starPos[i * 3] = R * Math.sin(ph) * Math.cos(th);
+      starPos[i * 3 + 1] = R * Math.cos(ph);
+      starPos[i * 3 + 2] = R * Math.sin(ph) * Math.sin(th);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xdfeaff, size: 18, transparent: true, opacity: 0.0, fog: false });
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
 
-    const hemi = new THREE.HemisphereLight(0xd9ecff, 0x8f7a62, 0.55);
+    const hemi = new THREE.HemisphereLight(0xc9dfff, 0x5c4d3e, 0.34);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff4e0, 2.6);
+    const sun = new THREE.DirectionalLight(0xfff1d6, 1.85);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0004;
@@ -218,42 +249,173 @@
 
     const sunDir = new THREE.Vector3();
 
-    function applySunPreset(preset) {
-      let elev = 25, azim = -52, sunColor = 0xfff3de, sunInt = 2.9, fogHex = 0xd6e4f2, exp = 0.88;
-      if (preset === 'noon') {
-        elev = 64; azim = 15; sunColor = 0xffffff; sunInt = 2.7; fogHex = 0xdcebf8; exp = 0.86;
-        skyUniforms['turbidity'].value = 2.4; skyUniforms['rayleigh'].value = 1.3;
-      } else if (preset === 'golden') {
-        elev = 13; azim = -72; sunColor = 0xffae66; sunInt = 2.5; fogHex = 0xe8cbb2; exp = 0.94;
-        skyUniforms['turbidity'].value = 6.5; skyUniforms['rayleigh'].value = 2.6;
-      } else {
-        skyUniforms['turbidity'].value = 3.5; skyUniforms['rayleigh'].value = 1.8;
+    // Grupo de luminarias nocturnas (se construyen automáticamente sobre Bandejón y Módulos Banca)
+    const nightGroup = new THREE.Group();
+    scene.add(nightGroup);
+    const lampBulbMat = new THREE.MeshStandardMaterial({
+      color: 0x2b2d30,
+      emissive: new THREE.Color(0xffc76e),
+      emissiveIntensity: 0.0,
+      roughness: 0.3,
+    });
+    const lampHaloMat = new THREE.SpriteMaterial({
+      map: (() => {
+        const c = document.createElement('canvas'); c.width = c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+        g.addColorStop(0.0, 'rgba(255, 224, 150, 1.0)');
+        g.addColorStop(0.28, 'rgba(255, 185, 90, 0.55)');
+        g.addColorStop(1.0, 'rgba(255, 150, 40, 0.0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      })(),
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const nightPointLights = [];
+    let currentNightFactor = 0.0;
+
+    function buildNightLightsFromPositions(positions) {
+      if (!positions.length) return;
+      const poleGeo = new THREE.CylinderGeometry(0.11, 0.16, 8.2, 6);
+      poleGeo.translate(0, 4.1, 0);
+      const armGeo = new THREE.BoxGeometry(2.2, 0.12, 0.16);
+      armGeo.translate(0, 8.15, 0);
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.65, metalness: 0.55 });
+
+      const bulbGeo = new THREE.SphereGeometry(0.32, 8, 6);
+
+      const poles = new THREE.InstancedMesh(poleGeo, poleMat, positions.length);
+      const arms = new THREE.InstancedMesh(armGeo, poleMat, positions.length);
+      const bulbs = new THREE.InstancedMesh(bulbGeo, lampBulbMat, positions.length * 2);
+
+      const dummy = new THREE.Object3D();
+      positions.forEach((p, i) => {
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(0, p.rot || 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        poles.setMatrixAt(i, dummy.matrix);
+        arms.setMatrixAt(i, dummy.matrix);
+
+        // 2 luminarias LED en los extremos del doble brazo
+        const dx = Math.cos(p.rot || 0) * 1.0;
+        const dz = -Math.sin(p.rot || 0) * 1.0;
+        dummy.position.set(p.x + dx, p.y + 8.0, p.z + dz);
+        dummy.updateMatrix();
+        bulbs.setMatrixAt(i * 2, dummy.matrix);
+        dummy.position.set(p.x - dx, p.y + 8.0, p.z - dz);
+        dummy.updateMatrix();
+        bulbs.setMatrixAt(i * 2 + 1, dummy.matrix);
+
+        // Halo luminoso nocturno
+        const sp = new THREE.Sprite(lampHaloMat);
+        sp.position.set(p.x, p.y + 8.2, p.z);
+        sp.scale.set(14, 14, 1);
+        nightGroup.add(sp);
+      });
+      nightGroup.add(poles, arms, bulbs);
+
+      // Distribuir hasta 14 PointLights cálidas reales en los nodos principales (rendimiento WebGL óptimo)
+      const step = Math.max(1, Math.floor(positions.length / 14));
+      for (let i = 0; i < positions.length && nightPointLights.length < 14; i += step) {
+        const p = positions[i];
+        const pl = new THREE.PointLight(0xffb95c, 0.0, 115, 1.35);
+        pl.position.set(p.x, p.y + 9.0, p.z);
+        nightGroup.add(pl);
+        nightPointLights.push(pl);
       }
-      const phi = THREE.MathUtils.degToRad(90 - elev);
-      const theta = THREE.MathUtils.degToRad(azim);
-      sunDir.setFromSphericalCoords(1, phi, theta);
-      skyUniforms['sunPosition'].value.copy(sunDir);
-
-      sun.color.setHex(sunColor);
-      sun.intensity = sunInt;
-      scene.fog.color.setHex(fogHex);
-      renderer.toneMappingExposure = exp;
-
-      // Regenerar mapa de entorno IBL desde el cielo físico
-      if (envRT) envRT.dispose();
-      const skyScene = new THREE.Scene();
-      const skyClone = new Sky();
-      skyClone.scale.setScalar(1000);
-      Object.keys(skyUniforms).forEach(k => { skyClone.material.uniforms[k].value = skyUniforms[k].value; });
-      skyScene.add(skyClone);
-      envRT = pmrem.fromScene(skyScene, 0.04);
-      scene.environment = envRT.texture;
-      scene.environmentIntensity = 0.65;
+      layerBuckets['Luminarias Nocturnas'].push(nightGroup);
+      updateNightLights(currentNightFactor);
     }
-    applySunPreset('morning');
+
+    function updateNightLights(nf) {
+      currentNightFactor = nf;
+      lampBulbMat.emissiveIntensity = nf * 6.5;
+      lampHaloMat.opacity = nf * 0.85;
+      nightPointLights.forEach(pl => { pl.intensity = nf * 420.0; });
+      const pill = document.getElementById('night-pill');
+      if (nf > 0.35) {
+        pill.textContent = '🌙 Luces ON';
+        pill.classList.add('on');
+      } else {
+        pill.textContent = '☀ Día';
+        pill.classList.remove('on');
+      }
+    }
+
+    function formatHour(h) {
+      const hh = Math.floor(h) % 24;
+      const mm = Math.floor((h - Math.floor(h)) * 60);
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+
+    function setTimeOfDay(hour) {
+      const h = ((hour % 24) + 24) % 24;
+      document.getElementById('time-label').textContent = formatHour(h);
+      document.getElementById('time-slider').value = h.toFixed(2);
+
+      // Trayectoria solar realista (amanecer ~06:30, mediodía 13:00, atardecer ~19:30 en La Serena)
+      const dayPhase = (h - 6.5) / 13.0; // 0 en amanecer, 0.5 mediodía, 1.0 atardecer
+      const elevDeg = Math.sin(dayPhase * Math.PI) * 66.0;
+      const azimDeg = 85.0 - dayPhase * 170.0; // Este -> Norte -> Oeste
+
+      // Factor nocturno suave [0 día .. 1 noche]
+      let nightFactor = 0.0;
+      if (elevDeg < 6.0) {
+        nightFactor = THREE.MathUtils.clamp((6.0 - elevDeg) / 12.0, 0.0, 1.0);
+      }
+
+      if (nightFactor < 0.98) {
+        const clampedElev = Math.max(2.0, elevDeg);
+        const phi = THREE.MathUtils.degToRad(90 - clampedElev);
+        const theta = THREE.MathUtils.degToRad(azimDeg);
+        sunDir.setFromSphericalCoords(1, phi, theta);
+        skyUniforms['sunPosition'].value.copy(sunDir);
+
+        const isGolden = elevDeg < 18.0;
+        skyUniforms['turbidity'].value = isGolden ? 7.0 : 3.2;
+        skyUniforms['rayleigh'].value = isGolden ? 2.8 : 1.5;
+        skyUniforms['mieCoefficient'].value = isGolden ? 0.010 : 0.004;
+        skyUniforms['mieDirectionalG'].value = 0.82;
+        sky.visible = true;
+      } else {
+        // Luna suave desde el oeste
+        sunDir.set(-0.4, 0.65, 0.64).normalize();
+        sky.visible = false;
+      }
+
+      // Colores e intensidades calibradas (CERO sobreexposición)
+      const dayColor = new THREE.Color(0xfff3de);
+      const goldenColor = new THREE.Color(0xff9b52);
+      const moonColor = new THREE.Color(0x6e8fc7);
+
+      const goldenMix = THREE.MathUtils.clamp(1.0 - Math.max(0, elevDeg - 4) / 18.0, 0.0, 1.0);
+      const sunCol = dayColor.clone().lerp(goldenColor, goldenMix).lerp(moonColor, nightFactor);
+      sun.color.copy(sunCol);
+
+      const dayIntensity = THREE.MathUtils.lerp(1.35, 1.95, THREE.MathUtils.clamp(elevDeg / 45.0, 0.0, 1.0));
+      sun.intensity = THREE.MathUtils.lerp(dayIntensity, 0.32, nightFactor);
+
+      hemi.color.setHex(0xc8deff).lerp(new THREE.Color(0x162440), nightFactor);
+      hemi.groundColor.setHex(0x695948).lerp(new THREE.Color(0x0b1018), nightFactor);
+      hemi.intensity = THREE.MathUtils.lerp(0.32, 0.22, nightFactor);
+
+      const fogDay = new THREE.Color(0xc8daec).lerp(new THREE.Color(0xd9a886), goldenMix * 0.75);
+      const fogNight = new THREE.Color(0x09101c);
+      scene.fog.color.copy(fogDay).lerp(fogNight, nightFactor);
+      scene.background = scene.fog.color.clone();
+
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(0.52, 0.88, nightFactor);
+      starMat.opacity = Math.max(0, (nightFactor - 0.35) / 0.65) * 0.9;
+
+      updateNightLights(nightFactor);
+    }
 
     // -----------------------------------------------------------------------
-    // Generador Procedural de Texturas PBR (Albedo + Bump) sin peso extra
+    // Texturas PBR Procedurales (Base + Vegetación Botánica Real)
     // -----------------------------------------------------------------------
     function seededRand(seed) {
       let s = seed >>> 0;
@@ -279,29 +441,101 @@
       return tex;
     }
 
+    // Texturas compartidas para vegetación botánica (corteza fibrosa + follaje moteado con nervaduras)
+    const barkTex = makeCanvasTex(256, (ctx, S) => {
+      const r = seededRand(701);
+      ctx.fillStyle = '#c8c0b4'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 420; i++) {
+        const g = Math.floor(110 + r() * 90);
+        ctx.fillStyle = `rgb(${g},${g - 6},${g - 14})`;
+        ctx.fillRect(r() * S, r() * S, 2 + r() * 5, 18 + r() * 60);
+      }
+    }, 2);
+    const leafTex = makeCanvasTex(256, (ctx, S) => {
+      const r = seededRand(809);
+      ctx.fillStyle = '#d8dfd0'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 900; i++) {
+        const g = Math.floor(165 + r() * 80);
+        ctx.fillStyle = `rgba(${g},${g + 8},${g - 10},0.55)`;
+        ctx.beginPath(); ctx.arc(r() * S, r() * S, 2 + r() * 7, 0, Math.PI * 2); ctx.fill();
+      }
+    }, 2);
+
+    // Paleta botánica exacta por nombre de material en puh_plantas.glb
+    const BOTANICAL_COLORS = {
+      // Árboles
+      Bot_Bark_Maiten: '#594b3d', Bot_LeafA_Maiten: '#3f6e32', Bot_LeafB_Maiten: '#598c44',
+      Bot_Bark_Molle: '#544538', Bot_LeafA_Molle: '#355c2b', Bot_LeafB_Molle: '#4d783e',
+      Bot_Bark_Guayacan: '#473d34', Bot_LeafA_Guayacan: '#2a4d2c', Bot_LeafB_Guayacan: '#3e663d', Bot_Flower_Guayacan: '#8c5fd1',
+      Bot_Bark_Chanar: '#696545', Bot_LeafA_Chanar: '#526e3c', Bot_LeafB_Chanar: '#6a874e', Bot_Flower_Chanar: '#e6b82e',
+      Bot_Bark_Aromo: '#4d453d', Bot_LeafA_Aromo: '#4b6b47', Bot_LeafB_Aromo: '#63825c', Bot_Flower_Aromo: '#f2c422',
+      Bot_Bark_Pimiento: '#594637', Bot_LeafA_Pimiento: '#456934', Bot_LeafB_Pimiento: '#608749',
+      // Arbustos
+      Bot_Stem_Sosa: '#574635', Bot_LeafA_Sosa: '#476b41', Bot_LeafB_Sosa: '#5f8558', Bot_Flower_Sosa: '#8798e3',
+      Bot_Stem_PanzaBurro: '#574635', Bot_LeafA_PanzaBurro: '#46663d', Bot_LeafB_PanzaBurro: '#5e8052', Bot_Flower_PanzaBurro: '#9c4ea8',
+      Bot_Stem_TabacoDiab: '#574635', Bot_LeafA_TabacoDiab: '#405e38', Bot_LeafB_TabacoDiab: '#57784b', Bot_Flower_TabacoDiab: '#c94b2e',
+      Bot_Stem_Suspiro: '#574635', Bot_LeafA_Suspiro: '#4d7048', Bot_LeafB_Suspiro: '#668a60', Bot_Flower_Suspiro: '#7aa9eb',
+      Bot_Stem_Varilla: '#574635', Bot_LeafA_Varilla: '#576b3d', Bot_LeafB_Varilla: '#708552', Bot_Flower_Varilla: '#e6b830',
+      Bot_Stem_PaloYegua: '#574635', Bot_LeafA_PaloYegua: '#3f6136', Bot_LeafB_PaloYegua: '#567a4a', Bot_Flower_PaloYegua: '#d43560',
+      // Hierbas y Gramíneas
+      Bot_GrassA_Stipa: '#c4ae60', Bot_GrassB_Stipa: '#9c8d4c',
+      Bot_GrassA_Coiron: '#b09d58', Bot_GrassB_Coiron: '#85854d',
+      Bot_GrassA_Alstroemeria: '#46703d', Bot_GrassB_Alstroemeria: '#5d8a50', Bot_Flower_Alstroemeria: '#e87a3a',
+      Bot_GrassA_Malvilla: '#4a7040', Bot_GrassB_Malvilla: '#628756', Bot_Flower_Malvilla: '#de7da6',
+      Bot_GrassA_Eryngium: '#476e59', Bot_GrassB_Eryngium: '#618771', Bot_Flower_Eryngium: '#8aa8c7',
+      // Suculentas
+      Bot_SucA_Chagual: '#447060', Bot_SucB_Chagual: '#5d8a78',
+      Bot_SucA_OrejaEchada: '#658570', Bot_SucB_OrejaEchada: '#7f9e89',
+      Bot_Copiapoa_Body: '#526e50', Bot_Copiapoa_Crown: '#e8c84a',
+      // Mobiliario Módulo Banca
+      Mat_Adoquin_Hormigon_PUH: '#8e9094',
+      Mat_Hormigon_Visto_H30_PUH: '#b8b6b0',
+      Mat_Acero_Naranjo_Velopolis_PUH: '#e86a17',
+      Mat_Metal_Basurero_PUH: '#3a3e42',
+      Mat_Senaletica_Aluminio_PUH: '#c4c7ca',
+      Mat_Senaletica_Panel_PUH: '#2c3d32',
+    };
+
+    const styledPlantMats = new Map();
+    function styleBotanicalMaterial(origMat) {
+      if (!origMat) return origMat;
+      const mname = origMat.name || '';
+      if (styledPlantMats.has(mname)) return styledPlantMats.get(mname);
+
+      const hex = BOTANICAL_COLORS[mname];
+      if (!hex) return origMat;
+
+      const isBark = mname.includes('Bark') || mname.includes('Stem');
+      const isFlower = mname.includes('Flower') || mname.includes('Crown');
+      const isOrange = mname.includes('Naranjo');
+      const isMetal = mname.includes('Metal') || mname.includes('Aluminio') || isOrange;
+
+      const mat = new THREE.MeshStandardMaterial({
+        name: mname,
+        color: new THREE.Color(hex),
+        map: isBark ? barkTex : (!isMetal && !mname.startsWith('Mat_') ? leafTex : null),
+        roughness: isMetal ? 0.35 : (isBark ? 0.92 : (isFlower ? 0.52 : 0.68)),
+        metalness: isMetal ? 0.55 : 0.0,
+        side: THREE.DoubleSide,
+      });
+      styledPlantMats.set(mname, mat);
+      return mat;
+    }
+
     function makeGranularPBR({ baseHex, specks, repeat, roughness = 0.9, bumpScale = 0.12, seed = 1, joints = null, stones = false }) {
       const rand = seededRand(seed);
       const map = makeCanvasTex(512, (ctx, S) => {
-        ctx.fillStyle = baseHex;
-        ctx.fillRect(0, 0, S, S);
+        ctx.fillStyle = baseHex; ctx.fillRect(0, 0, S, S);
         if (stones) {
-          // Piedra trabada de pirca
-          const rows = 8;
-          const rh = S / rows;
+          const rows = 8, rh = S / rows;
           for (let r = 0; r < rows; r++) {
             let x = (r % 2) * -28;
             while (x < S + 40) {
-              const w = 44 + rand() * 48;
-              const h = rh - 4 - rand() * 3;
-              const v = Math.floor(125 + rand() * 55);
-              const warm = Math.floor(rand() * 16);
+              const w = 44 + rand() * 48, h = rh - 4 - rand() * 3;
+              const v = Math.floor(125 + rand() * 55), warm = Math.floor(rand() * 16);
               ctx.fillStyle = `rgb(${v + warm}, ${v + Math.floor(warm * 0.6)}, ${v - 8})`;
-              ctx.beginPath();
-              ctx.roundRect(x + 2, r * rh + 2, w - 4, h, 8);
-              ctx.fill();
-              ctx.strokeStyle = 'rgba(42,36,30,0.75)';
-              ctx.lineWidth = 3;
-              ctx.stroke();
+              ctx.beginPath(); ctx.roundRect(x + 2, r * rh + 2, w - 4, h, 8); ctx.fill();
+              ctx.strokeStyle = 'rgba(42,36,30,0.75)'; ctx.lineWidth = 3; ctx.stroke();
               x += w;
             }
           }
@@ -309,23 +543,12 @@
         for (const sp of specks) {
           for (let i = 0; i < sp.count; i++) {
             ctx.fillStyle = sp.color;
-            const x = rand() * S, y = rand() * S;
             const w = sp.min + rand() * (sp.max - sp.min);
-            const h = sp.chip ? w * (0.35 + rand() * 0.5) : w;
-            if (sp.chip) {
-              ctx.save();
-              ctx.translate(x, y);
-              ctx.rotate(rand() * Math.PI);
-              ctx.fillRect(-w/2, -h/2, w, h);
-              ctx.restore();
-            } else {
-              ctx.fillRect(x, y, w, h);
-            }
+            ctx.fillRect(rand() * S, rand() * S, w, w);
           }
         }
         if (joints) {
-          ctx.strokeStyle = joints.color;
-          ctx.lineWidth = joints.width;
+          ctx.strokeStyle = joints.color; ctx.lineWidth = joints.width;
           const step = S / joints.divs;
           for (let i = 0; i <= joints.divs; i++) {
             const p = i * step;
@@ -337,155 +560,62 @@
 
       const randB = seededRand(seed + 99);
       const bumpMap = makeBumpTex(512, (ctx, S) => {
-        ctx.fillStyle = '#808080';
-        ctx.fillRect(0, 0, S, S);
-        if (stones) {
-          const rows = 8, rh = S / rows;
-          for (let r = 0; r < rows; r++) {
-            let x = (r % 2) * -28;
-            while (x < S + 40) {
-              const w = 44 + randB() * 48;
-              const h = rh - 4 - randB() * 3;
-              const v = Math.floor(170 + randB() * 65);
-              ctx.fillStyle = `rgb(${v},${v},${v})`;
-              ctx.beginPath(); ctx.roundRect(x + 2, r * rh + 2, w - 4, h, 8); ctx.fill();
-              ctx.strokeStyle = '#181818'; ctx.lineWidth = 4; ctx.stroke();
-              x += w;
-            }
-          }
-        } else {
-          for (let i = 0; i < 6500; i++) {
-            const g = Math.floor(85 + randB() * 95);
-            ctx.fillStyle = `rgb(${g},${g},${g})`;
-            const s = 1 + randB() * 4;
-            ctx.fillRect(randB() * S, randB() * S, s, s);
-          }
-          if (joints) {
-            ctx.strokeStyle = '#252525'; ctx.lineWidth = joints.width + 1;
-            const step = S / joints.divs;
-            for (let i = 0; i <= joints.divs; i++) {
-              const p = i * step;
-              ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.stroke();
-              ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(S, p); ctx.stroke();
-            }
-          }
+        ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, S, S);
+        for (let i = 0; i < 6000; i++) {
+          const g = Math.floor(85 + randB() * 95);
+          ctx.fillStyle = `rgb(${g},${g},${g})`;
+          const s = 1 + randB() * 4;
+          ctx.fillRect(randB() * S, randB() * S, s, s);
         }
       }, repeat);
 
-      return new THREE.MeshStandardMaterial({
-        map,
-        bumpMap,
-        bumpScale,
-        roughness,
-        metalness: 0.02,
-        side: THREE.DoubleSide,
-      });
+      return new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale, roughness, metalness: 0.02, side: THREE.DoubleSide });
     }
 
     const texLoader = new THREE.TextureLoader();
     function loadEsriTex(url) {
       const t = texLoader.load(url);
       t.colorSpace = THREE.SRGBColorSpace;
-      t.flipY = false; // glTF UVs ya vienen orientadas con origen arriba-izquierda
+      t.flipY = false;
       t.anisotropy = maxAniso;
       return t;
     }
 
     const pbrMaterials = {
-      terrenoLotes: new THREE.MeshStandardMaterial({
-        map: loadEsriTex('./terreno_lotes_web.jpg'),
-        roughness: 0.94,
-        metalness: 0.02,
-        side: THREE.DoubleSide,
-      }),
-      terrenoContexto: new THREE.MeshStandardMaterial({
-        map: loadEsriTex('./terreno_contexto_web.jpg'),
-        roughness: 0.96,
-        metalness: 0.02,
-        side: THREE.DoubleSide,
-      }),
+      terrenoLotes: new THREE.MeshStandardMaterial({ map: loadEsriTex('./terreno_lotes_web.jpg'), roughness: 0.94, metalness: 0.0, side: THREE.DoubleSide }),
+      terrenoContexto: new THREE.MeshStandardMaterial({ map: loadEsriTex('./terreno_contexto_web.jpg'), roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide }),
       areaVerdeSutil: makeGranularPBR({
-        baseHex: '#7e916e',
-        repeat: 0.45,
-        roughness: 0.94,
-        bumpScale: 0.16,
-        seed: 22,
-        specks: [
-          { color: 'rgba(104,122,89,0.55)', count: 2400, min: 3, max: 11 },
-          { color: 'rgba(145,163,128,0.45)', count: 2000, min: 2, max: 9 },
-        ],
+        baseHex: '#768a66', repeat: 0.45, roughness: 0.94, bumpScale: 0.16, seed: 22,
+        specks: [{ color: 'rgba(92,110,78,0.55)', count: 2400, min: 3, max: 11 }, { color: 'rgba(136,154,120,0.45)', count: 2000, min: 2, max: 9 }],
       }),
       maicillo: makeGranularPBR({
-        baseHex: '#cfb689',
-        repeat: 0.65,
-        roughness: 0.92,
-        bumpScale: 0.16,
-        seed: 33,
-        specks: [
-          { color: 'rgba(170,142,96,0.55)', count: 4500, min: 1, max: 4 },
-          { color: 'rgba(240,224,188,0.55)', count: 4000, min: 1, max: 3 },
-          { color: 'rgba(115,96,70,0.4)', count: 1800, min: 1, max: 3 },
-        ],
+        baseHex: '#c9b082', repeat: 0.65, roughness: 0.92, bumpScale: 0.16, seed: 33,
+        specks: [{ color: 'rgba(165,136,90,0.55)', count: 4500, min: 1, max: 4 }, { color: 'rgba(235,218,180,0.55)', count: 4000, min: 1, max: 3 }],
       }),
       pirca: makeGranularPBR({
-        baseHex: '#7d756b',
-        repeat: 0.45,
-        roughness: 0.92,
-        bumpScale: 0.45,
-        seed: 44,
-        stones: true,
-        specks: [
-          { color: 'rgba(90,82,72,0.3)', count: 1600, min: 1, max: 4 },
-        ],
+        baseHex: '#7a7268', repeat: 0.45, roughness: 0.92, bumpScale: 0.45, seed: 44, stones: true,
+        specks: [{ color: 'rgba(90,82,72,0.3)', count: 1600, min: 1, max: 4 }],
       }),
       pavimento: makeGranularPBR({
-        baseHex: '#7f8387',
-        repeat: 0.14,
-        roughness: 0.84,
-        bumpScale: 0.08,
-        seed: 55,
-        joints: { divs: 2, color: 'rgba(55,58,62,0.32)', width: 2 },
-        specks: [
-          { color: 'rgba(62,65,68,0.35)', count: 3200, min: 2, max: 8 },
-          { color: 'rgba(165,168,172,0.28)', count: 2400, min: 1, max: 5 },
-        ],
+        baseHex: '#73777c', repeat: 0.14, roughness: 0.86, bumpScale: 0.08, seed: 55,
+        joints: { divs: 2, color: 'rgba(48,50,54,0.35)', width: 2 },
+        specks: [{ color: 'rgba(56,59,62,0.35)', count: 3200, min: 2, max: 8 }],
       }),
       vereda: makeGranularPBR({
-        baseHex: '#cac7bf',
-        repeat: 0.45,
-        roughness: 0.85,
-        bumpScale: 0.07,
-        seed: 66,
-        specks: [
-          { color: 'rgba(168,165,158,0.38)', count: 2800, min: 1, max: 4 },
-          { color: 'rgba(232,229,222,0.35)', count: 2000, min: 1, max: 3 },
-        ],
+        baseHex: '#c2bfb6', repeat: 0.45, roughness: 0.86, bumpScale: 0.07, seed: 66,
+        specks: [{ color: 'rgba(160,156,148,0.38)', count: 2800, min: 1, max: 4 }, { color: 'rgba(224,220,214,0.35)', count: 2000, min: 1, max: 3 }],
       }),
       ciclovia: makeGranularPBR({
-        baseHex: '#1f6aa5',
-        repeat: 0.45,
-        roughness: 0.78,
-        bumpScale: 0.06,
-        seed: 77,
-        specks: [
-          { color: 'rgba(22,82,132,0.4)', count: 3500, min: 1, max: 3 },
-          { color: 'rgba(65,135,192,0.3)', count: 2500, min: 1, max: 3 },
-        ],
+        baseHex: '#1d649c', repeat: 0.45, roughness: 0.80, bumpScale: 0.06, seed: 77,
+        specks: [{ color: 'rgba(20,76,122,0.4)', count: 3500, min: 1, max: 3 }],
       }),
       hormigon: makeGranularPBR({
-        baseHex: '#9d9e9b',
-        repeat: 0.35,
-        roughness: 0.82,
-        bumpScale: 0.10,
-        seed: 88,
-        joints: { divs: 2, color: 'rgba(70,72,70,0.35)', width: 2 },
-        specks: [
-          { color: 'rgba(120,122,118,0.35)', count: 2200, min: 1, max: 5 },
-        ],
+        baseHex: '#949692', repeat: 0.35, roughness: 0.84, bumpScale: 0.10, seed: 88,
+        specks: [{ color: 'rgba(115,118,114,0.35)', count: 2200, min: 1, max: 5 }],
       }),
-      demarcacion: new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.55, metalness: 0.0, side: THREE.DoubleSide }),
-      textoLotes: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.05, side: THREE.DoubleSide }),
-      textoVias: new THREE.MeshStandardMaterial({ color: 0xf0f0ec, roughness: 0.4, metalness: 0.05, side: THREE.DoubleSide }),
+      demarcacion: new THREE.MeshStandardMaterial({ color: 0xebebea, roughness: 0.60, side: THREE.DoubleSide }),
+      textoLotes: new THREE.MeshStandardMaterial({ color: 0xf5f5f2, roughness: 0.45, side: THREE.DoubleSide }),
+      textoVias: new THREE.MeshStandardMaterial({ color: 0xeaeae6, roughness: 0.50, side: THREE.DoubleSide }),
     };
 
     function applyRealisticMaterial(obj) {
@@ -504,9 +634,9 @@
       else if (n.includes('Textos_Vias')) obj.material = pbrMaterials.textoVias;
     }
 
-    // Layer buckets (SIN Curvas de nivel)
     const layerBuckets = {
       'Terreno Contexto 8×8 km': [],
+      'Luminarias Nocturnas': [],
       'Textos 3D Lotes': [],
       'Textos 3D Vías': [],
       'Árboles': [],
@@ -544,7 +674,7 @@
       layerList.appendChild(row);
     });
 
-    // Camera transition state
+    // Camera transitions
     let camerasData = [];
     let activeCamIdx = 0;
     let anim = null;
@@ -558,12 +688,9 @@
       camera.fov = Math.max(25, Math.min(68, fov));
       camera.updateProjectionMatrix();
       anim = {
-        t0: performance.now(),
-        dur: 950,
-        p0: camera.position.clone(),
-        p1: new THREE.Vector3(...c.pos),
-        tStart: controls.target.clone(),
-        tEnd: new THREE.Vector3(...c.target),
+        t0: performance.now(), dur: 900,
+        p0: camera.position.clone(), p1: new THREE.Vector3(...c.pos),
+        tStart: controls.target.clone(), tEnd: new THREE.Vector3(...c.target),
       };
     }
 
@@ -584,11 +711,9 @@
         let lastCat = null;
         camerasData.forEach((c, idx) => {
           if (c.category !== lastCat) {
-            const h = document.createElement('div');
-            h.className = 'cat-title';
+            const h = document.createElement('div'); h.className = 'cat-title';
             h.textContent = catNames[c.category] || c.category;
-            panel.appendChild(h);
-            lastCat = c.category;
+            panel.appendChild(h); lastCat = c.category;
           }
           const btn = document.createElement('button');
           btn.className = 'cam-btn' + (idx === activeCamIdx ? ' active' : '');
@@ -615,6 +740,9 @@
 
     function registerScene(gltfScene, isBase) {
       scene.add(gltfScene);
+      const lampCoords = [];
+      let aromoIdx = 0;
+
       gltfScene.traverse((obj) => {
         if (obj.isMesh) {
           const cat = classifyNode(obj);
@@ -626,13 +754,31 @@
           } else {
             obj.castShadow = true;
             obj.receiveShadow = true;
-            if (obj.material) {
-              obj.material.side = THREE.DoubleSide;
-              obj.material.roughness = Math.max(0.55, obj.material.roughness ?? 0.72);
+            // Aplicar colores y texturas botánicas reales (corrige vegetación blanca!)
+            if (Array.isArray(obj.material)) {
+              obj.material = obj.material.map(styleBotanicalMaterial);
+            } else {
+              obj.material = styleBotanicalMaterial(obj.material);
             }
           }
         }
+        // Recoger posiciones reales de Aromos del Bandejón Central (1 cada 2) + Módulos Banca para colocar luminarias nocturnas
+        if (!isBase && obj.parent === gltfScene) {
+          const ln = (obj.name || '').toLowerCase();
+          if (ln.includes('aromo')) {
+            aromoIdx++;
+            if (aromoIdx % 2 === 0) {
+              lampCoords.push({ x: obj.position.x + 2.5, y: obj.position.y, z: obj.position.z, rot: obj.rotation.y });
+            }
+          } else if (ln.includes('modulo_banca')) {
+            lampCoords.push({ x: obj.position.x, y: obj.position.y, z: obj.position.z, rot: obj.rotation.y });
+          }
+        }
       });
+
+      if (!isBase && lampCoords.length > 0) {
+        buildNightLightsFromPositions(lampCoords);
+      }
     }
 
     loader.load(
@@ -640,20 +786,17 @@
       (gltfBase) => {
         registerScene(gltfBase.scene, true);
         barFill.style.width = '75%';
-        loaderPct.textContent = '75% · Cargando 5.268 instancias vegetales...';
+        loaderPct.textContent = '75% · Cargando vegetación botánica y luminarias...';
         loader.load(
           './puh_plantas.glb',
           (gltfPlantas) => {
             registerScene(gltfPlantas.scene, false);
             barFill.style.width = '100%';
             loaderPct.textContent = '100%';
-            setTimeout(() => loaderEl.classList.add('hidden'), 250);
+            setTimeout(() => loaderEl.classList.add('hidden'), 220);
           },
           undefined,
-          (err) => {
-            console.error(err);
-            setTimeout(() => loaderEl.classList.add('hidden'), 250);
-          }
+          (err) => { console.error(err); setTimeout(() => loaderEl.classList.add('hidden'), 220); }
         );
       },
       (xhr) => {
@@ -661,17 +804,42 @@
           const pct = Math.min(72, Math.round((xhr.loaded / xhr.total) * 72));
           barFill.style.width = pct + '%';
           loaderPct.textContent = `${pct}% (${(xhr.loaded / 1048576).toFixed(1)} MB)`;
-        } else {
-          loaderPct.textContent = `${(xhr.loaded / 1048576).toFixed(1)} MB descargados...`;
         }
       },
-      (err) => {
-        console.error(err);
-        loaderPct.textContent = 'Error cargando el modelo GLB.';
-      }
+      (err) => { console.error(err); loaderPct.textContent = 'Error cargando el modelo GLB.'; }
     );
 
-    // UI Controls
+    // UI Controls & Time-of-Day Cycle
+    let currentHour = 10.25;
+    let playingTime = false;
+    setTimeOfDay(currentHour);
+
+    document.getElementById('time-slider').addEventListener('input', (e) => {
+      playingTime = false;
+      document.getElementById('time-play').classList.remove('active');
+      document.getElementById('time-play').textContent = '▶ Ciclo';
+      currentHour = parseFloat(e.target.value);
+      setTimeOfDay(currentHour);
+    });
+
+    document.getElementById('time-play').addEventListener('click', (e) => {
+      playingTime = !playingTime;
+      e.target.classList.toggle('active', playingTime);
+      e.target.textContent = playingTime ? '⏸ Pausar' : '▶ Ciclo';
+    });
+
+    document.querySelectorAll('.sun-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playingTime = false;
+        document.getElementById('time-play').classList.remove('active');
+        document.getElementById('time-play').textContent = '▶ Ciclo';
+        document.querySelectorAll('.sun-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentHour = parseFloat(btn.dataset.hour);
+        setTimeOfDay(currentHour);
+      });
+    });
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -682,13 +850,6 @@
     });
     document.getElementById('toggle-ui').addEventListener('click', () => {
       document.getElementById('sidebar').classList.toggle('collapsed');
-    });
-    document.querySelectorAll('.sun-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.sun-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        applySunPreset(btn.dataset.sun);
-      });
     });
     document.getElementById('toggle-shadows').addEventListener('change', (e) => {
       sun.castShadow = e.target.checked;
@@ -706,10 +867,20 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    let lastTime = performance.now();
     function animate() {
       requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (playingTime) {
+        currentHour = (currentHour + dt * 1.4) % 24.0;
+        setTimeOfDay(currentHour);
+      }
+
       if (anim) {
-        const u = Math.min(1, (performance.now() - anim.t0) / anim.dur);
+        const u = Math.min(1, (now - anim.t0) / anim.dur);
         const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
         camera.position.lerpVectors(anim.p0, anim.p1, ease);
         controls.target.lerpVectors(anim.tStart, anim.tEnd, ease);
@@ -717,7 +888,6 @@
       }
       controls.update();
 
-      // Frustum de sombras adaptativo según distancia de cámara (sombras nítidas en peatón y amplias en aérea)
       const dist = camera.position.distanceTo(controls.target);
       const frustum = THREE.MathUtils.clamp(dist * 0.95, 55, 750);
       if (Math.abs(sun.shadow.camera.right - frustum) > 5) {
