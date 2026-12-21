@@ -458,19 +458,19 @@
       const sunCol = dayColor.clone().lerp(goldenColor, goldenMix).lerp(moonColor, nightFactor);
       sun.color.copy(sunCol);
 
-      const dayIntensity = THREE.MathUtils.lerp(1.35, 1.95, THREE.MathUtils.clamp(elevDeg / 45.0, 0.0, 1.0));
-      sun.intensity = THREE.MathUtils.lerp(dayIntensity, 0.32, nightFactor);
+      const dayIntensity = THREE.MathUtils.lerp(1.75, 2.55, THREE.MathUtils.clamp(elevDeg / 45.0, 0.0, 1.0));
+      sun.intensity = THREE.MathUtils.lerp(dayIntensity, 0.48, nightFactor);
 
-      hemi.color.setHex(0xc8deff).lerp(new THREE.Color(0x162440), nightFactor);
-      hemi.groundColor.setHex(0x695948).lerp(new THREE.Color(0x0b1018), nightFactor);
-      hemi.intensity = THREE.MathUtils.lerp(0.32, 0.22, nightFactor);
+      hemi.color.setHex(0xd6e8ff).lerp(new THREE.Color(0x1e3054), nightFactor);
+      hemi.groundColor.setHex(0x8c7a66).lerp(new THREE.Color(0x101724), nightFactor);
+      hemi.intensity = THREE.MathUtils.lerp(0.64, 0.32, nightFactor);
 
       const fogDay = new THREE.Color(0xc8daec).lerp(new THREE.Color(0xd9a886), goldenMix * 0.75);
       const fogNight = new THREE.Color(0x09101c);
       scene.fog.color.copy(fogDay).lerp(fogNight, nightFactor);
       scene.background = scene.fog.color.clone();
 
-      renderer.toneMappingExposure = THREE.MathUtils.lerp(0.52, 0.88, nightFactor);
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(0.78, 1.05, nightFactor);
       starMat.opacity = Math.max(0, (nightFactor - 0.35) / 0.65) * 0.9;
 
       updateNightLights(nightFactor);
