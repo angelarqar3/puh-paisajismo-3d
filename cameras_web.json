@@ -1,6 +1,166 @@
 {
-  "project": "PUH Las Compañías - Paisajismo 3D",
+  "project": "PUH Las Compañías - Paisajismo 3D + Contexto 8x8 km",
   "cameras": [
+    {
+      "id": "CONJUNTO_01",
+      "title": "Panorámica SW con Cerros",
+      "category": "conjunto",
+      "lens_mm": 32.0,
+      "pos": [
+        -850,
+        410,
+        820
+      ],
+      "target": [
+        80,
+        35,
+        -120
+      ]
+    },
+    {
+      "id": "CONJUNTO_02",
+      "title": "Desde Cerro NE hacia Costa",
+      "category": "conjunto",
+      "lens_mm": 30.0,
+      "pos": [
+        1120,
+        440,
+        -950
+      ],
+      "target": [
+        -120,
+        20,
+        140
+      ]
+    },
+    {
+      "id": "CONJUNTO_03",
+      "title": "Perfil Topográfico desde el Oeste",
+      "category": "conjunto",
+      "lens_mm": 35.0,
+      "pos": [
+        -1300,
+        215,
+        -140
+      ],
+      "target": [
+        200,
+        45,
+        -80
+      ]
+    },
+    {
+      "id": "CONJUNTO_04",
+      "title": "Eje Av. Fundición y Bandejón",
+      "category": "conjunto",
+      "lens_mm": 32.0,
+      "pos": [
+        -160,
+        125,
+        -310
+      ],
+      "target": [
+        420,
+        42,
+        -40
+      ]
+    },
+    {
+      "id": "CONJUNTO_05",
+      "title": "Ladera AV 02 y Sistema de Pircas",
+      "category": "conjunto",
+      "lens_mm": 30.0,
+      "pos": [
+        -500,
+        155,
+        300
+      ],
+      "target": [
+        -130,
+        28,
+        -180
+      ]
+    },
+    {
+      "id": "CONJUNTO_06",
+      "title": "Núcleo Oriente AV 13-14",
+      "category": "conjunto",
+      "lens_mm": 32.0,
+      "pos": [
+        180,
+        210,
+        460
+      ],
+      "target": [
+        520,
+        48,
+        -60
+      ]
+    },
+    {
+      "id": "CONJUNTO_07",
+      "title": "Panorámica de Norte a Sur",
+      "category": "conjunto",
+      "lens_mm": 30.0,
+      "pos": [
+        -140,
+        360,
+        -1220
+      ],
+      "target": [
+        -80,
+        25,
+        180
+      ]
+    },
+    {
+      "id": "CONJUNTO_08",
+      "title": "Desde el Sur · Av. Panorámica",
+      "category": "conjunto",
+      "lens_mm": 32.0,
+      "pos": [
+        -380,
+        235,
+        1220
+      ],
+      "target": [
+        -40,
+        35,
+        -120
+      ]
+    },
+    {
+      "id": "CONJUNTO_09",
+      "title": "Diagonal SE sobre Quebradas",
+      "category": "conjunto",
+      "lens_mm": 32.0,
+      "pos": [
+        1020,
+        330,
+        920
+      ],
+      "target": [
+        -60,
+        35,
+        -120
+      ]
+    },
+    {
+      "id": "CONJUNTO_10",
+      "title": "Cenital Oblicua Maestra 8×8 km",
+      "category": "conjunto",
+      "lens_mm": 38.0,
+      "pos": [
+        -580,
+        700,
+        680
+      ],
+      "target": [
+        20,
+        30,
+        -40
+      ]
+    },
     {
       "id": "PUH_CAM_01",
       "title": "Vista aérea general del corredor PUH Las Compañías",
