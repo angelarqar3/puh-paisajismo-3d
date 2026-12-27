@@ -842,7 +842,7 @@
       };
     }
 
-    fetch('./cameras_web.json?v=5')
+    fetch('./cameras_web.json?v=6')
       .then(r => r.json())
       .then(data => {
         camerasData = data.cameras || [];
@@ -893,8 +893,8 @@
     }
     async function loadPlants() {
       const [data, atlas] = await Promise.all([
-        fetch('./plantas.json?v=5').then(r => r.json()),
-        new THREE.TextureLoader().loadAsync('./plantas_atlas.webp?v=5'),
+        fetch('./plantas.json?v=6').then(r => r.json()),
+        new THREE.TextureLoader().loadAsync('./plantas_atlas.webp?v=6'),
       ]);
       atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = Math.min(8, maxAniso);
       const mat = new THREE.MeshLambertMaterial({ map: atlas, alphaToCoverage: true, side: THREE.DoubleSide });
