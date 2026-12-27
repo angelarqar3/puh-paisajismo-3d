@@ -1059,7 +1059,7 @@
     let touchX = null;
     $('renders').addEventListener('touchstart', (e) => { touchX = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
     $('renders').addEventListener('touchend', (e) => { if (touchX === null) return; const dx = e.changedTouches[0].clientX - touchX; touchX = null; if (Math.abs(dx) > 45) step(dx < 0 ? 1 : -1); });
-    fetch('./galeria/galeria.json').then(r => r.json()).then(d => { renderItems = d.items || []; if (mode === 'renders') showRender(0); }).catch(() => {});
+    fetch('./galeria/galeria.json?v=7').then(r => r.json()).then(d => { renderItems = d.items || []; if (mode === 'renders') showRender(0); }).catch(() => {});
 
     document.getElementById('toggle-shadows').addEventListener('change', (e) => {
       sun.castShadow = e.target.checked;

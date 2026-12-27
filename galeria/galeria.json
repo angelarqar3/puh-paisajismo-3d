@@ -1,5 +1,5 @@
 {
-  "count": 20,
+  "count": 16,
   "items": [
     {
       "id": 2,
@@ -86,24 +86,6 @@
       "src": "./galeria/render_15.jpg"
     },
     {
-      "id": 16,
-      "category": "Peatonal",
-      "title": "Módulo Zona Estar · Banca Hormigón H-30 (AV 12)",
-      "src": "./galeria/render_16.jpg"
-    },
-    {
-      "id": 17,
-      "category": "Peatonal",
-      "title": "Módulo Banca y Bicicleteros Naranjos (AV 15)",
-      "src": "./galeria/render_17.jpg"
-    },
-    {
-      "id": 18,
-      "category": "Peatonal",
-      "title": "Pirca de Piedra Seca, Microterraza y Sendero (AV 02)",
-      "src": "./galeria/render_18.jpg"
-    },
-    {
       "id": 19,
       "category": "Peatonal",
       "title": "Pircas Escalonadas y Flora Xerófila (AV 02)",
@@ -114,12 +96,6 @@
       "category": "Peatonal",
       "title": "Bandejón Central Av. Fundición con Aromos",
       "src": "./galeria/render_20.jpg"
-    },
-    {
-      "id": 21,
-      "category": "Peatonal",
-      "title": "Obra Hidráulica Atravieso Canal N1 y Talud Verde",
-      "src": "./galeria/render_21.jpg"
     }
   ]
 }
