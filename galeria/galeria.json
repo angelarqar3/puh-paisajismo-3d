@@ -1,5 +1,5 @@
 {
-  "count": 16,
+  "count": 18,
   "items": [
     {
       "id": 2,
@@ -96,6 +96,18 @@
       "category": "Peatonal",
       "title": "Bandejón Central Av. Fundición con Aromos",
       "src": "./galeria/render_20.jpg"
+    },
+    {
+      "id": 22,
+      "category": "Peatonal",
+      "title": "Sendero de maicillo y ciclovía",
+      "src": "./galeria/render_22.jpg"
+    },
+    {
+      "id": 23,
+      "category": "Peatonal",
+      "title": "Módulo de banca · Axonometría",
+      "src": "./galeria/render_23.jpg"
     }
   ]
 }
