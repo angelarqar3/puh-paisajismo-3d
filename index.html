@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PUH Las Compañías · Visor 3D Paisajismo</title>
+  <meta name="claude:search" content="Visor 3D interactivo del paisajismo de PUH Las Compañías: maqueta con vías, ciclovías, áreas verdes y vegetación nativa ilustrada en 2D. Permite recorrer 30 cámaras, activar capas, cambiar la hora del día y ver una galería de renders." />
   <style>
     :root {
       --bg: rgba(16, 20, 26, 0.86);
@@ -30,139 +31,51 @@
     .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
     #loader-pct { margin-top: 10px; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-    #topbar {
-      position: fixed; top: 14px; left: 14px; z-index: 20;
-      display: flex; align-items: center; gap: 10px;
-      background: var(--bg); backdrop-filter: blur(12px);
-      border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.28);
-    }
-    #topbar h1 { font-size: 0.95rem; font-weight: 600; }
-    #topbar .badge { font-size: 0.72rem; color: #ffd4b8; background: var(--accent-soft); border: 1px solid rgba(232,106,23,0.45); padding: 2px 8px; border-radius: 999px; }
+    button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #ffb380; outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .glass { background: var(--bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,0.28); }
 
-    /* Floating Time-of-Day Bar */
-    #timebar {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 22;
-      display: flex; align-items: center; gap: 10px;
-      background: var(--bg); backdrop-filter: blur(14px);
-      border: 1px solid var(--border); border-radius: 14px;
-      padding: 9px 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.35);
-      min-width: min(460px, 92vw);
-    }
-    #time-label { font-size: 0.85rem; font-weight: 700; min-width: 52px; font-variant-numeric: tabular-nums; color: #ffd4b8; }
-    #time-slider { flex: 1; accent-color: var(--accent); cursor: pointer; }
-    #time-play {
-      background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--text);
-      border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
-    }
+    /* Cabecera: dos pestañas y un botón de ajustes */
+    #modes { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; padding: 4px; border-radius: 999px; }
+    #modes button { min-height: 40px; padding: 0 20px; border: 0; border-radius: 999px; background: transparent; color: #cfd6de; font-size: 15px; font-weight: 600; white-space: nowrap; }
+    #modes button[aria-selected="true"] { background: #f3f5f7; color: #141a22; }
+    #btn-opts { position: fixed; top: 12px; right: 12px; z-index: 30; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+    #btn-opts[aria-expanded="true"] { background: #f3f5f7; color: #141a22; }
+
+    /* Barra única de navegación: flecha, título, flecha */
+    #nav { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 30; width: min(620px, calc(100vw - 24px)); display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; }
+    #nav button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.1); display: grid; place-items: center; }
+    #nav button:active { background: var(--accent); }
+    @media (hover: hover) { #nav button:hover { background: var(--accent); } }
+    #nav-title { text-align: center; font-size: 15px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Renders a pantalla completa */
+    #renders { position: fixed; inset: 0; z-index: 10; background: #0d1219; touch-action: pan-y pinch-zoom; }
+    #render-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; transition: opacity 0.18s ease; }
+    @media (orientation: portrait) { #render-img { top: 68px; height: calc(100% - 150px); } }
+
+    /* Ajustes: cerrado por defecto */
+    #opts { position: fixed; top: 68px; right: 12px; z-index: 28; width: min(300px, calc(100vw - 24px)); max-height: calc(100% - 156px); overflow-y: auto; border-radius: 16px; padding: 14px; }
+    #opts h2 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+    #opts h2:first-child { margin-top: 0; }
+    .time-head { display: flex; align-items: center; gap: 10px; }
+    #time-label { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #night-pill { font-size: 13px; color: var(--muted); flex: 1; }
+    #time-play { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.08); font-size: 14px; font-weight: 600; }
     #time-play.active { background: var(--accent-soft); border-color: var(--accent); }
-    #night-pill {
-      font-size: 0.72rem; padding: 3px 8px; border-radius: 999px;
-      background: rgba(255,255,255,0.08); color: var(--muted); white-space: nowrap;
-    }
-    #night-pill.on { background: rgba(255, 196, 92, 0.22); color: #ffd88a; border: 1px solid rgba(255, 196, 92, 0.5); }
-
-    #toggle-ui {
-      position: fixed; top: 14px; right: 14px; z-index: 25;
-      background: var(--bg); color: var(--text); backdrop-filter: blur(12px);
-      border: 1px solid var(--border); border-radius: 10px;
-      padding: 9px 13px; cursor: pointer; font-size: 0.84rem; font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
-    }
-    #toggle-ui:hover { border-color: var(--accent); }
-
-    #sidebar {
-      position: fixed; top: 62px; right: 14px; bottom: 72px; width: 310px; z-index: 20;
-      background: var(--bg); backdrop-filter: blur(14px);
-      border: 1px solid var(--border); border-radius: 14px;
-      display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.34);
-      transition: transform 0.28s ease, opacity 0.25s ease;
-    }
-    #sidebar.collapsed { transform: translateX(340px); opacity: 0; pointer-events: none; }
-    .tabs { display: flex; border-bottom: 1px solid var(--border); }
-    .tab-btn {
-      flex: 1; padding: 11px 8px; background: transparent; border: none; color: var(--muted);
-      font-size: 0.82rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent;
-    }
-    .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); background: rgba(255,255,255,0.04); }
-    .panel { flex: 1; overflow-y: auto; padding: 12px; display: none; }
-    .panel.active { display: block; }
-
-    .cat-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 10px 0 6px; }
-    .cat-title:first-child { margin-top: 2px; }
-    .cam-btn {
-      width: 100%; text-align: left; padding: 8px 10px; margin-bottom: 5px;
-      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px; color: var(--text); cursor: pointer; transition: all 0.15s ease;
-      display: flex; align-items: baseline; gap: 8px;
-    }
-    .cam-btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.22); }
-    .cam-btn.active { background: var(--accent-soft); border-color: var(--accent); }
-    .cam-id { font-size: 0.72rem; font-weight: 700; color: #ffb380; min-width: 68px; }
-    .cam-label { font-size: 0.79rem; line-height: 1.25; }
-
-    .layer-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 10px; margin-bottom: 6px; border-radius: 8px;
-      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
-      font-size: 0.83rem; cursor: pointer;
-    }
-    .layer-row input { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
-
-    .sun-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-    .sun-btn {
-      padding: 7px 6px; font-size: 0.78rem; font-weight: 600;
-      background: rgba(255,255,255,0.06); color: var(--text);
-      border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
-    }
+    #time-slider { width: 100%; height: 36px; accent-color: var(--accent); }
+    .sun-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .sun-btn { min-height: 40px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); font-size: 14px; }
     .sun-btn.active { background: var(--accent-soft); border-color: var(--accent); }
-
-    /* Gallery Grid in Sidebar */
-    .gal-filter { display: flex; gap: 5px; margin-bottom: 10px; }
-    .gal-fbtn {
-      flex: 1; padding: 5px 4px; font-size: 0.74rem; font-weight: 600;
-      background: rgba(255,255,255,0.05); color: var(--muted);
-      border: 1px solid var(--border); border-radius: 7px; cursor: pointer;
-    }
-    .gal-fbtn.active { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
-    .gal-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
-    .gal-card {
-      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 9px; overflow: hidden; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .gal-card:hover { transform: translateY(-2px); border-color: var(--accent); }
-    .gal-card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
-    .gal-cap { padding: 6px 8px; font-size: 0.76rem; color: var(--text); line-height: 1.25; }
-    .gal-tag { font-size: 0.66rem; color: #ffb380; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
-
-    /* Lightbox Modal */
-    #lightbox {
-      position: fixed; inset: 0; z-index: 80; display: none;
-      background: rgba(8, 11, 16, 0.92); backdrop-filter: blur(10px);
-      align-items: center; justify-content: center; flex-direction: column; padding: 20px;
-    }
-    #lightbox.open { display: flex; }
-    #lb-img { max-width: 92vw; max-height: 78vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.14); }
-    #lb-bar { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
-    #lb-title { font-size: 0.95rem; font-weight: 600; color: #f3f5f7; text-align: center; }
-    .lb-btn {
-      background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 9px; padding: 7px 14px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
-    }
-    .lb-btn:hover { background: var(--accent); border-color: var(--accent); }
-    #lb-close { position: fixed; top: 18px; right: 20px; }
-
-    /* QR Button in Topbar */
-    #btn-qr {
-      background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 4px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
-    }
-    #btn-qr:hover { border-color: var(--accent); color: #ffd4b8; }
-
-    @media (max-width: 640px) {
-      #sidebar { width: calc(100vw - 28px); top: auto; bottom: 72px; height: 42vh; }
-    }
+    .layer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; font-size: 14px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .layer-row input { accent-color: var(--accent); width: 20px; height: 20px; flex: none; }
+    #btn-qr { width: 100%; min-height: 44px; margin-top: 14px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.08); font-size: 14px; font-weight: 600; }
+    #qr { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 16px; background: rgba(8,11,16,0.92); padding: 20px; text-align: center; }
+    #qr img { width: min(340px, 80vw); border-radius: 12px; }
+    #qr button { min-height: 44px; padding: 0 20px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.12); }
+    @media (max-width: 420px) { #modes { left: 12px; transform: none; } #modes button { padding: 0 16px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
   </style>
   <script type="importmap">
     {
@@ -176,67 +89,42 @@
 <body>
   <div id="loader">
     <div class="loader-title">PUH Las Compañías · Maqueta 3D Paisajismo</div>
-    <div class="loader-sub">Cargando terreno Esri 8×8 km, vegetación botánica y luminarias nocturnas...</div>
+    <div class="loader-sub">Cargando terreno, vías y vegetación ilustrada...</div>
     <div class="bar-wrap"><div class="bar-fill" id="bar-fill"></div></div>
     <div id="loader-pct">0%</div>
   </div>
 
-  <div id="topbar">
-    <h1>PUH Las Compañías · Paisajismo 3D</h1>
-    <span class="badge">Esri 8×8 km + Día/Noche</span>
-    <button id="btn-qr" title="Mostrar código QR del visor">QR</button>
+  <div id="modes" class="glass" role="tablist" aria-label="Contenido">
+    <button id="tab-3d" role="tab" aria-selected="true">Maqueta 3D</button>
+    <button id="tab-renders" role="tab" aria-selected="false">Renders</button>
   </div>
+  <button id="btn-opts" class="glass" aria-label="Hora y capas" aria-expanded="false" aria-controls="opts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg></button>
 
-  <button id="toggle-ui">Panel ☰</button>
+  <section id="opts" class="glass" aria-label="Hora y capas" hidden>
+    <h2>Hora del día</h2>
+    <div class="time-head"><span id="time-label">10:15</span><span id="night-pill">☀ Día</span><button id="time-play">▶ Ciclo</button></div>
+    <input type="range" id="time-slider" aria-label="Hora del día" min="0" max="24" step="0.1" value="10.25" />
+    <div class="sun-row">
+      <button class="sun-btn" data-hour="7.25">Amanecer</button>
+      <button class="sun-btn active" data-hour="10.25">Mañana</button>
+      <button class="sun-btn" data-hour="18.25">Atardecer</button>
+      <button class="sun-btn" data-hour="21.5">Noche</button>
+    </div>
+    <h2>Capas</h2>
+    <div id="layer-list"></div>
+    <label class="layer-row"><span>Sombras</span><input type="checkbox" id="toggle-shadows" checked /></label>
+    <button id="btn-qr">Ver código QR</button>
+  </section>
 
-  <aside id="sidebar">
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="cams">30 Cámaras</button>
-      <button class="tab-btn" data-tab="layers">Capas</button>
-      <button class="tab-btn" data-tab="gallery">Galería IA</button>
-    </div>
-    <div class="panel active" id="panel-cams"></div>
-    <div class="panel" id="panel-layers">
-      <div class="cat-title">Visibilidad de Capas</div>
-      <div id="layer-list"></div>
-      <div class="cat-title" style="margin-top:14px;">Accesos Rápidos de Hora</div>
-      <div class="sun-row">
-        <button class="sun-btn" data-hour="7.25">Amanecer 07:15</button>
-        <button class="sun-btn active" data-hour="10.25">Mañana 10:15</button>
-        <button class="sun-btn" data-hour="18.25">Atardecer 18:15</button>
-        <button class="sun-btn" data-hour="21.5">Noche 21:30</button>
-      </div>
-      <label class="layer-row" style="margin-top:10px;">
-        <span>Sombras en tiempo real</span>
-        <input type="checkbox" id="toggle-shadows" checked />
-      </label>
-    </div>
-    <div class="panel" id="panel-gallery">
-      <div class="gal-filter">
-        <button class="gal-fbtn active" data-gf="all">Todas (20)</button>
-        <button class="gal-fbtn" data-gf="Conjunto">Conjunto</button>
-        <button class="gal-fbtn" data-gf="Peatonal">Peatonal</button>
-      </div>
-      <div class="gal-grid" id="gal-grid"></div>
-    </div>
-  </aside>
+  <section id="renders" aria-label="Renders" hidden><img id="render-img" alt="" draggable="false" /></section>
 
-  <div id="lightbox">
-    <button class="lb-btn" id="lb-close">✕ Cerrar</button>
-    <img id="lb-img" src="" alt="Render PUH Las Compañías" />
-    <div id="lb-bar">
-      <button class="lb-btn" id="lb-prev">← Anterior</button>
-      <div id="lb-title"></div>
-      <button class="lb-btn" id="lb-next">Siguiente →</button>
-    </div>
-  </div>
+  <nav id="nav" class="glass" aria-label="Cambiar vista">
+    <button id="nav-prev" aria-label="Vista anterior"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="nav-title" aria-live="polite"></div>
+    <button id="nav-next" aria-label="Vista siguiente"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </nav>
 
-  <div id="timebar">
-    <span id="time-label">10:15</span>
-    <input type="range" id="time-slider" min="0" max="24" step="0.1" value="10.25" />
-    <button id="time-play">▶ Ciclo</button>
-    <span id="night-pill">☀ Día</span>
-  </div>
+  <div id="qr" role="dialog" aria-label="Código QR" hidden><img src="./qr_visor_3d.png" alt="Código QR del visor" /><p>Escanea para abrir el visor en tu celular</p><button id="qr-close">Cerrar</button></div>
 
   <div id="canvas-container"></div>
 
@@ -244,14 +132,14 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-    import { Sky } from 'three/addons/objects/Sky.js';
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0xc9d9e8, 0.00013);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.3, 18000);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 18000);
     camera.position.set(-850, 410, 820);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -275,10 +163,25 @@
     // -----------------------------------------------------------------------
     // Cielo Físico + Estrellas Nocturnas + Sol/Luna + Luces Automáticas
     // -----------------------------------------------------------------------
-    const sky = new Sky();
-    sky.scale.setScalar(16000);
+    const skyUniforms = {
+      uZenith: { value: new THREE.Color(0x3f74b5) }, uHorizon: { value: new THREE.Color(0xcfe0ee) },
+      uGlow: { value: new THREE.Color(0xfff0d0) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uGlowAmt: { value: 0.5 },
+    };
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(9800, 48, 24), new THREE.ShaderMaterial({
+      uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+      vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }`,
+      fragmentShader: `uniform vec3 uZenith, uHorizon, uGlow, uSun; uniform float uGlowAmt; varying vec3 vD;
+        void main(){ vec3 d = normalize(vD); float h = max(d.y, 0.0);
+          vec3 c = mix(uHorizon, uZenith, 1.0 - pow(1.0 - h, 2.6));
+          float m = max(dot(d, uSun), 0.0);
+          c = mix(c, uGlow, clamp(uGlowAmt * (pow(m, 6.0) * 0.45 + pow(m, 90.0) * 0.55), 0.0, 1.0));
+          c += uGlow * uGlowAmt * smoothstep(0.99955, 0.99985, m) * 1.2;
+          c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+        }` }));
+    sky.frustumCulled = false; sky.renderOrder = -10;
     scene.add(sky);
-    const skyUniforms = sky.material.uniforms;
 
     // Estrellas sutiles para la noche
     const starGeo = new THREE.BufferGeometry();
@@ -301,7 +204,8 @@
 
     const sun = new THREE.DirectionalLight(0xfff1d6, 1.85);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const isMobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    sun.shadow.mapSize.setScalar(isMobile ? 2048 : 4096);
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.06;
     sun.shadow.camera.near = 10;
@@ -337,17 +241,24 @@
       blending: THREE.AdditiveBlending,
     });
     const nightPointLights = [];
+    let lampPos = [], lampFrame = 0;
+    // Las 14 luces reales siguen a la cámara: se asignan a las luminarias más cercanas
+    function assignLamps() {
+      if (currentNightFactor < 0.02 || !lampPos.length || lampFrame++ % 20) return;
+      const c = controls.target, e = camera.position;
+      const near = lampPos.map(p => [Math.min(Math.hypot(p.x - c.x, p.z - c.z), Math.hypot(p.x - e.x, p.z - e.z)), p]).sort((a, b) => a[0] - b[0]);
+      nightPointLights.forEach((pl, i) => { const p = near[i % near.length][1]; pl.position.set(p.x, p.y + 7.6, p.z); });
+    }
     let currentNightFactor = 0.0;
 
     function buildNightLightsFromPositions(positions) {
       if (!positions.length) return;
-      const poleGeo = new THREE.CylinderGeometry(0.11, 0.16, 8.2, 6);
-      poleGeo.translate(0, 4.1, 0);
-      const armGeo = new THREE.BoxGeometry(2.2, 0.12, 0.16);
-      armGeo.translate(0, 8.15, 0);
+      const poleGeo = new THREE.CylinderGeometry(0.065, 0.12, 8.3, 10);
+      poleGeo.translate(0, 4.15, 0);
+      const armGeo = mergeGeometries([-1, 1].map(s => { const a = new THREE.BoxGeometry(1.25, 0.07, 0.09); a.rotateZ(s * 0.16); a.translate(s * 0.62, 8.32, 0); const h = new THREE.BoxGeometry(0.72, 0.07, 0.26); h.rotateZ(s * 0.05); h.translate(s * 1.55, 8.45, 0); return mergeGeometries([a, h]); }));
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.65, metalness: 0.55 });
 
-      const bulbGeo = new THREE.SphereGeometry(0.32, 8, 6);
+      const bulbGeo = new THREE.BoxGeometry(0.6, 0.03, 0.2);
 
       const poles = new THREE.InstancedMesh(poleGeo, poleMat, positions.length);
       const arms = new THREE.InstancedMesh(armGeo, poleMat, positions.length);
@@ -363,19 +274,19 @@
         arms.setMatrixAt(i, dummy.matrix);
 
         // 2 luminarias LED en los extremos del doble brazo
-        const dx = Math.cos(p.rot || 0) * 1.0;
-        const dz = -Math.sin(p.rot || 0) * 1.0;
-        dummy.position.set(p.x + dx, p.y + 8.0, p.z + dz);
+        const dx = Math.cos(p.rot || 0) * 1.55;
+        const dz = -Math.sin(p.rot || 0) * 1.55;
+        dummy.position.set(p.x + dx, p.y + 8.4, p.z + dz);
         dummy.updateMatrix();
         bulbs.setMatrixAt(i * 2, dummy.matrix);
-        dummy.position.set(p.x - dx, p.y + 8.0, p.z - dz);
+        dummy.position.set(p.x - dx, p.y + 8.4, p.z - dz);
         dummy.updateMatrix();
         bulbs.setMatrixAt(i * 2 + 1, dummy.matrix);
 
         // Halo luminoso nocturno
         const sp = new THREE.Sprite(lampHaloMat);
-        sp.position.set(p.x, p.y + 8.2, p.z);
-        sp.scale.set(14, 14, 1);
+        sp.position.set(p.x, p.y + 8.0, p.z);
+        sp.scale.set(6, 6, 1);
         nightGroup.add(sp);
       });
       nightGroup.add(poles, arms, bulbs);
@@ -389,6 +300,7 @@
         nightGroup.add(pl);
         nightPointLights.push(pl);
       }
+      lampPos = positions;
       layerBuckets['Luminarias Nocturnas'].push(nightGroup);
       updateNightLights(currentNightFactor);
     }
@@ -396,8 +308,8 @@
     function updateNightLights(nf) {
       currentNightFactor = nf;
       lampBulbMat.emissiveIntensity = nf * 6.5;
-      lampHaloMat.opacity = nf * 0.85;
-      nightPointLights.forEach(pl => { pl.intensity = nf * 420.0; });
+      lampHaloMat.opacity = nf * 0.42;
+      nightPointLights.forEach(pl => { pl.intensity = nf * 48.0; pl.visible = nf > 0.02; });
       const pill = document.getElementById('night-pill');
       if (nf > 0.35) {
         pill.textContent = '🌙 Luces ON';
@@ -435,18 +347,10 @@
         const phi = THREE.MathUtils.degToRad(90 - clampedElev);
         const theta = THREE.MathUtils.degToRad(azimDeg);
         sunDir.setFromSphericalCoords(1, phi, theta);
-        skyUniforms['sunPosition'].value.copy(sunDir);
 
-        const isGolden = elevDeg < 18.0;
-        skyUniforms['turbidity'].value = isGolden ? 7.0 : 3.2;
-        skyUniforms['rayleigh'].value = isGolden ? 2.8 : 1.5;
-        skyUniforms['mieCoefficient'].value = isGolden ? 0.010 : 0.004;
-        skyUniforms['mieDirectionalG'].value = 0.82;
-        sky.visible = true;
       } else {
         // Luna suave desde el oeste
         sunDir.set(-0.4, 0.65, 0.64).normalize();
-        sky.visible = false;
       }
 
       // Colores e intensidades calibradas (CERO sobreexposición)
@@ -458,19 +362,22 @@
       const sunCol = dayColor.clone().lerp(goldenColor, goldenMix).lerp(moonColor, nightFactor);
       sun.color.copy(sunCol);
 
-      const dayIntensity = THREE.MathUtils.lerp(1.75, 2.55, THREE.MathUtils.clamp(elevDeg / 45.0, 0.0, 1.0));
-      sun.intensity = THREE.MathUtils.lerp(dayIntensity, 0.48, nightFactor);
+      const dayIntensity = THREE.MathUtils.lerp(2.3, 3.3, THREE.MathUtils.clamp(elevDeg / 45.0, 0.0, 1.0));
+      sun.intensity = THREE.MathUtils.lerp(dayIntensity, 0.75, nightFactor);
 
       hemi.color.setHex(0xd6e8ff).lerp(new THREE.Color(0x1e3054), nightFactor);
-      hemi.groundColor.setHex(0x8c7a66).lerp(new THREE.Color(0x101724), nightFactor);
-      hemi.intensity = THREE.MathUtils.lerp(0.64, 0.32, nightFactor);
+      hemi.groundColor.setHex(0xb8a48a).lerp(new THREE.Color(0x101724), nightFactor);
+      hemi.intensity = THREE.MathUtils.lerp(1.5, 0.95, nightFactor);
 
-      const fogDay = new THREE.Color(0xc8daec).lerp(new THREE.Color(0xd9a886), goldenMix * 0.75);
-      const fogNight = new THREE.Color(0x09101c);
-      scene.fog.color.copy(fogDay).lerp(fogNight, nightFactor);
-      scene.background = scene.fog.color.clone();
+      const gm = goldenMix * (1 - nightFactor);
+      skyUniforms.uZenith.value.set(0x3b72b8).lerp(new THREE.Color(0x4d6a9c), gm).lerp(new THREE.Color(0x050a16), nightFactor);
+      skyUniforms.uHorizon.value.set(0xc4d9ea).lerp(new THREE.Color(0xf0b98a), gm * 0.85).lerp(new THREE.Color(0x111b2e), nightFactor);
+      skyUniforms.uGlow.value.set(0xfff4dc).lerp(new THREE.Color(0xffb066), goldenMix);
+      skyUniforms.uGlowAmt.value = THREE.MathUtils.lerp(0.55, 0.95, goldenMix) * (1 - nightFactor);
+      skyUniforms.uSun.value.copy(sunDir);
+      scene.fog.color.copy(skyUniforms.uHorizon.value).multiplyScalar(0.94);
 
-      renderer.toneMappingExposure = THREE.MathUtils.lerp(0.78, 1.05, nightFactor);
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(1.0, 1.15, nightFactor);
       starMat.opacity = Math.max(0, (nightFactor - 0.35) / 0.65) * 0.9;
 
       updateNightLights(nightFactor);
@@ -634,6 +541,28 @@
       return new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale, roughness, metalness: 0.02, side: THREE.DoubleSide });
     }
 
+    // Variación en coordenadas de mundo: rompe la repetición y agrega grano cercano al terreno satelital
+    const NOISE = `
+      float h21(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+      float fbm(vec2 p){ return vn(p)*0.55 + vn(p*2.13+7.1)*0.28 + vn(p*4.7+3.3)*0.17; }
+      varying vec3 vWp;`;
+    function enrich(mat, { macro = 0.18, scale = 0.05, detail = 0.0 } = {}) {
+      mat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE)
+          .replace('#include <map_fragment>', `#include <map_fragment>
+            { float m = fbm(vWp.xz * ${scale.toFixed(4)}); diffuseColor.rgb *= 1.0 + (m - 0.5) * ${(macro * 2).toFixed(3)};
+              float dC = distance(vWp, cameraPosition);
+              ${detail > 0 ? `float k = 1.0 - smoothstep(25.0, 260.0, dC);
+              if (k > 0.0) { float g = fbm(vWp.xz * 1.7) * 0.6 + vn(vWp.xz * 9.0) * 0.4 * (1.0 - smoothstep(10.0, 70.0, dC)) + 0.2 * smoothstep(10.0, 70.0, dC);
+                diffuseColor.rgb *= 1.0 + (g - 0.5) * ${detail.toFixed(2)} * k; }` : ''} }`);
+      };
+      mat.customProgramCacheKey = () => 'enr' + macro + '_' + scale + '_' + detail;
+      return mat;
+    }
+
     const texLoader = new THREE.TextureLoader();
     function loadEsriTex(url) {
       const t = texLoader.load(url);
@@ -647,24 +576,24 @@
       terrenoLotes: new THREE.MeshStandardMaterial({ map: loadEsriTex('./terreno_lotes_web.jpg'), roughness: 0.94, metalness: 0.0, side: THREE.DoubleSide }),
       terrenoContexto: new THREE.MeshStandardMaterial({ map: loadEsriTex('./terreno_contexto_web.jpg'), roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide }),
       areaVerdeSutil: makeGranularPBR({
-        baseHex: '#768a66', repeat: 0.45, roughness: 0.94, bumpScale: 0.16, seed: 22,
+        baseHex: '#7f8f62', repeat: 0.45, roughness: 0.94, bumpScale: 0.16, seed: 22,
         specks: [{ color: 'rgba(92,110,78,0.55)', count: 2400, min: 3, max: 11 }, { color: 'rgba(136,154,120,0.45)', count: 2000, min: 2, max: 9 }],
       }),
       maicillo: makeGranularPBR({
-        baseHex: '#c9b082', repeat: 0.65, roughness: 0.92, bumpScale: 0.16, seed: 33,
-        specks: [{ color: 'rgba(165,136,90,0.55)', count: 4500, min: 1, max: 4 }, { color: 'rgba(235,218,180,0.55)', count: 4000, min: 1, max: 3 }],
+        baseHex: '#cfa86c', repeat: 0.8, roughness: 0.92, bumpScale: 0.16, seed: 33,
+        specks: [{ color: 'rgba(158,118,68,0.5)', count: 6500, min: 1, max: 3 }, { color: 'rgba(240,214,166,0.5)', count: 6000, min: 1, max: 3 }],
       }),
       pirca: makeGranularPBR({
         baseHex: '#7a7268', repeat: 0.45, roughness: 0.92, bumpScale: 0.45, seed: 44, stones: true,
         specks: [{ color: 'rgba(90,82,72,0.3)', count: 1600, min: 1, max: 4 }],
       }),
       pavimento: makeGranularPBR({
-        baseHex: '#73777c', repeat: 0.14, roughness: 0.86, bumpScale: 0.08, seed: 55,
-        joints: { divs: 2, color: 'rgba(48,50,54,0.35)', width: 2 },
-        specks: [{ color: 'rgba(56,59,62,0.35)', count: 3200, min: 2, max: 8 }],
+        baseHex: '#64676b', repeat: 0.42, roughness: 0.9, bumpScale: 0.06, seed: 55,
+        specks: [{ color: 'rgba(40,42,45,0.35)', count: 5200, min: 1, max: 3 }, { color: 'rgba(150,152,155,0.28)', count: 3600, min: 1, max: 3 }],
       }),
       vereda: makeGranularPBR({
-        baseHex: '#c2bfb6', repeat: 0.45, roughness: 0.86, bumpScale: 0.07, seed: 66,
+        baseHex: '#bdb9ae', repeat: 0.5, roughness: 0.86, bumpScale: 0.07, seed: 66,
+        joints: { divs: 2, color: 'rgba(110,106,98,0.45)', width: 2 },
         specks: [{ color: 'rgba(160,156,148,0.38)', count: 2800, min: 1, max: 4 }, { color: 'rgba(224,220,214,0.35)', count: 2000, min: 1, max: 3 }],
       }),
       ciclovia: makeGranularPBR({
@@ -680,17 +609,94 @@
       textoVias: new THREE.MeshStandardMaterial({ color: 0xeaeae6, roughness: 0.50, side: THREE.DoubleSide }),
     };
 
+    function fileTex(name, meters, srgb = true) {
+      const t = texLoader.load(`./tex_${name}.webp`);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / meters, 1 / meters); t.anisotropy = maxAniso;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    const std = (name, m, rough, bump, extra = {}) => new THREE.MeshStandardMaterial({ map: fileTex(name, m), bumpMap: fileTex(name, m, false), bumpScale: bump, roughness: rough, ...extra });
+    pbrMaterials.modulo = {
+      adoquin: std('adoquin', 1.6, 0.9, 1.2), solerilla: std('hormigon', 1.2, 0.9, 0.3), hormigon: std('hormigon', 1.6, 0.82, 0.4),
+      acero: new THREE.MeshStandardMaterial({ color: 0xf0701f, roughness: 0.42 }),
+      basurero: new THREE.MeshStandardMaterial({ color: 0x4d5155, roughness: 0.55 }),
+      listones: new THREE.MeshStandardMaterial({ color: 0x62666b, roughness: 0.5 }),
+      senal_poste: new THREE.MeshStandardMaterial({ color: 0xb9bcbf, roughness: 0.4, metalness: 0.5 }), senal_panel: new THREE.MeshStandardMaterial({ color: 0x2c3d32, roughness: 0.6 }),
+    };
+    // Suelo de áreas verdes: mulch junto a senderos y plantas, manchones de grava, suelo natural y pradera seca al alejarse
+    const maskTex = texLoader.load('./suelo_mask.png'); maskTex.flipY = false;
+    const sueloU = { tMulch: { value: fileTex('mulch', 1) }, tGrava: { value: fileTex('grava', 1) }, tSuelo: { value: fileTex('suelo', 1) }, tSeco: { value: fileTex('seco', 1) }, tMask: { value: maskTex } };
+    pbrMaterials.areaVerdeSutil = new THREE.MeshStandardMaterial({ map: sueloU.tSuelo.value, roughness: 0.97 });
+    pbrMaterials.areaVerdeSutil.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, sueloU);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE + '\nuniform sampler2D tMulch, tGrava, tSuelo, tSeco, tMask;')
+        .replace('#include <map_fragment>', `{
+          vec2 w = vWp.xz; float n1 = fbm(w * 0.33), n2 = fbm(w * 0.11 + 9.0), n3 = vn(w * 2.6) - 0.5;
+          float d = texture2D(tMask, (w - vec2(-930.0, -880.0) + 0.5) / vec2(1700.0, 1960.0)).r * 14.0 + (n1 - 0.5) * 3.4 + n3 * 0.5;
+          vec3 mu = texture2D(tMulch, w / 2.6).rgb * 0.62 + texture2D(tMulch, mat2(0.8, 0.6, -0.6, 0.8) * w / 4.3).rgb * 0.38;
+          vec3 gr = texture2D(tGrava, w / 1.5).rgb, su = texture2D(tSuelo, w / 2.2).rgb, se = texture2D(tSeco, w / 2.4).rgb;
+          float kM = 1.0 - smoothstep(2.6, 4.4, d);
+          float kG = smoothstep(0.60, 0.64, fbm(w * 0.17 + 31.0) + n3 * 0.03) * (1.0 - smoothstep(3.0, 4.0, d));
+          float kS = smoothstep(6.0, 11.0, d) * 0.75 + smoothstep(0.55, 0.75, n2) * 0.25;
+          vec3 c = mix(su, se, clamp(kS, 0.0, 1.0)); c = mix(c, mu, kM); c = mix(c, gr, kG);
+          c *= 0.88 + 0.24 * n2;
+          diffuseColor.rgb *= c; }`);
+    };
+    // Bordes de piedra: piezas planas irregulares
+    async function loadEdges() {
+      const d = await fetch('./bordes.json').then(r => r.json()); const n = d.length / 6, V = 3;
+      const mat = new THREE.MeshStandardMaterial({ map: fileTex('piedra', 1), bumpMap: fileTex('piedra', 1, false), bumpScale: 1.0, roughness: 0.93 });
+      const tones = [0xffffff, 0xe6dccd, 0xcfc4b6, 0xf2dfc6, 0xd8cfc6, 0xeccfae].map(c => new THREE.Color(c)), o = new THREE.Object3D(); o.rotation.order = 'YZX';
+      for (let v = 0; v < V; v++) {
+        const r = seededRand(40 + v * 17), P = [], U = [], top = [], bot = [], K = 14;
+        for (let i = 0; i < K; i++) {
+          const a = i / K * Math.PI * 2 + (r() - 0.5) * 0.25, c = Math.cos(a), s = Math.sin(a), q = 0.5 * Math.pow(Math.pow(Math.abs(c), 9) + Math.pow(Math.abs(s), 9), -1 / 9) * (0.92 + r() * 0.1);
+          top.push([c * q * 0.96, 0.034 + (r() - 0.5) * 0.012, s * q * 0.94]); bot.push([c * q, -0.12, s * q]);
+        }
+        const tri = (a, b, c) => { for (const p of [a, b, c]) { P.push(...p); U.push(p[0] * 0.55 + v * 0.3, p[2] * 0.4 + p[1]); } };
+        for (let i = 0; i < K; i++) { const j = (i + 1) % K; tri([0, 0.038, 0], top[j], top[i]); const m = (p, y) => [p[0] * 1.03, y, p[2] * 1.05]; tri(top[i], top[j], m(top[j], 0.02)); tri(top[i], m(top[j], 0.02), m(top[i], 0.02)); tri(m(top[i], 0.02), m(top[j], 0.02), bot[j]); tri(m(top[i], 0.02), bot[j], bot[i]); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
+        const ids = []; for (let i = v; i < n; i += V) ids.push(i);
+        const im = new THREE.InstancedMesh(g, mat, ids.length); const rr = seededRand(7 + v);
+        ids.forEach((i, k) => {
+          const p = i * 6; o.position.set(d[p] / 100, d[p + 1] / 100 + (rr() - 0.5) * 0.012, d[p + 2] / 100);
+          o.rotation.set(0, d[p + 3] / 1000 + (rr() - 0.5) * 0.03, d[p + 4] / 1000); o.scale.set(d[p + 5] / 100 * 1.0, 1, 0.34 + rr() * 0.07); o.updateMatrix(); im.setMatrixAt(k, o.matrix); im.setColorAt(k, tones[Math.floor(rr() * tones.length)]);
+        });
+        im.receiveShadow = true; im.frustumCulled = false; im.name = 'Borde_piedra_' + v; scene.add(im); layerBuckets['Senderos y Pircas'].push(im);
+      }
+    }
+    pbrMaterials.tierra = makeGranularPBR({
+      baseHex: '#a48f70', repeat: 0.4, roughness: 0.96, bumpScale: 0.2, seed: 91,
+      specks: [{ color: 'rgba(120,100,74,0.5)', count: 4200, min: 1, max: 5 }, { color: 'rgba(206,188,156,0.5)', count: 3000, min: 1, max: 4 }],
+    });
+    pbrMaterials.solera = makeGranularPBR({
+      baseHex: '#d2d0c8', repeat: 0.6, roughness: 0.82, bumpScale: 0.05, seed: 93,
+      specks: [{ color: 'rgba(150,148,140,0.3)', count: 1500, min: 1, max: 3 }],
+    });
+    pbrMaterials.separador = new THREE.MeshStandardMaterial({ color: 0xe3b52a, roughness: 0.6 });
+    const PB = pbrMaterials;
+    enrich(PB.terrenoLotes, { macro: 0.05, scale: 0.02, detail: 0.55 }); enrich(PB.terrenoContexto, { macro: 0.05, scale: 0.02, detail: 0.55 });
+    enrich(PB.maicillo, { macro: 0.16, scale: 0.35, detail: 0.12 }); enrich(PB.tierra, { macro: 0.20, scale: 0.10 });
+    enrich(PB.pavimento, { macro: 0.14, scale: 0.06 }); enrich(PB.vereda, { macro: 0.08, scale: 0.09 }); enrich(PB.ciclovia, { macro: 0.10, scale: 0.08 });
+    for (const m of [PB.demarcacion, PB.textoLotes, PB.textoVias]) { m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -6; }
+    // Las superficies reconstruidas miran hacia arriba: una sola cara basta y evita sombras falsas
+    for (const m of [PB.terrenoLotes, PB.terrenoContexto, PB.areaVerdeSutil, PB.maicillo, PB.tierra, PB.pavimento, PB.vereda, PB.solera, PB.ciclovia]) m.shadowSide = THREE.FrontSide;
+
     function applyRealisticMaterial(obj) {
       const n = obj.name || '';
       if (n.includes('Terreno_Contexto')) obj.material = pbrMaterials.terrenoContexto;
+      else if (n.includes('_tierra')) obj.material = pbrMaterials.tierra;
       else if (n.includes('Terreno_ajustado')) obj.material = pbrMaterials.terrenoLotes;
-      else if (n.includes('Superficie_sobre_terreno') || n.includes('Bandejon_central') || n.includes('Microterrazas')) obj.material = pbrMaterials.areaVerdeSutil;
+      else if (n.includes('Superficie_sobre_terreno') || n.includes('Microterrazas')) obj.material = pbrMaterials.areaVerdeSutil;
       else if (n.includes('Senderos_maicillo')) obj.material = pbrMaterials.maicillo;
       else if (n.includes('Pircas_piedra') || n.includes('Borde_piedra_sendero')) obj.material = pbrMaterials.pirca;
       else if (n.includes('Ciclovia_-_') || n.includes('Pasos_peatonales') || n.includes('Demarcacion_eje')) obj.material = pbrMaterials.demarcacion;
       else if (n.includes('Ciclovia') && !n.includes('Separador')) obj.material = pbrMaterials.ciclovia;
       else if (n.includes('Pavimento')) obj.material = pbrMaterials.pavimento;
-      else if (n.includes('Vereda') || n.includes('Rebaje') || n.includes('Solera') || n.includes('Separador')) obj.material = pbrMaterials.vereda;
+      else if (n.includes('Separador')) obj.material = pbrMaterials.separador;
+      else if (n.includes('Solera') || n.includes('Rebaje')) obj.material = pbrMaterials.solera;
+      else if (n.includes('Vereda')) obj.material = pbrMaterials.vereda;
       else if (n.includes('Atravieso_canal')) obj.material = pbrMaterials.hormigon;
       else if (n.includes('Textos_Lotes')) obj.material = pbrMaterials.textoLotes;
       else if (n.includes('Textos_Vias')) obj.material = pbrMaterials.textoVias;
@@ -704,6 +710,7 @@
       'Árboles': [],
       'Arbustos, Hierbas y Suculentas': [],
       'Módulos Banca': [],
+      'Señalética (opcional)': [],
       'Senderos y Pircas': [],
       'Vialidad y Lotes': [],
     };
@@ -715,6 +722,7 @@
       if (n.includes('terreno_contexto')) return 'Terreno Contexto 8×8 km';
       if (n.includes('textos_lotes')) return 'Textos 3D Lotes';
       if (n.includes('textos_vias')) return 'Textos 3D Vías';
+      if (n.includes('banca_senal')) return 'Señalética (opcional)';
       if (n.includes('modulo_banca')) return 'Módulos Banca';
       if (n.includes('senderos_maicillo') || n.includes('pircas_piedra') || n.includes('microterrazas') || n.includes('borde_piedra')) return 'Senderos y Pircas';
       if (n.startsWith('puh_')) {
@@ -728,7 +736,7 @@
     Object.keys(layerBuckets).forEach(label => {
       const row = document.createElement('label');
       row.className = 'layer-row';
-      row.innerHTML = `<span>${label}</span><input type="checkbox" checked />`;
+      row.innerHTML = `<span>${label}</span><input type="checkbox" ${label.includes('opcional') ? '' : 'checked'} />`;
       const cb = row.querySelector('input');
       cb.addEventListener('change', () => {
         layerBuckets[label].forEach(o => { o.visible = cb.checked; });
@@ -740,14 +748,24 @@
     let camerasData = [];
     let activeCamIdx = 0;
     let anim = null;
+    // En pantallas verticales se abre el ángulo para no recortar los costados
+    let baseFov = 45;
+    const fitFov = () => { const k = Math.min(1.7, Math.max(1, 1.45 / camera.aspect)); return Math.min(78, 2 * Math.atan(Math.tan(baseFov * Math.PI / 360) * k) * 180 / Math.PI); };
+    let mode = '3d', renderItems = [], renderIdx = 0;
+    // Títulos cortos: se omiten los prefijos repetidos
+    const shortTitle = (t) => { const u = t.replace(/^Vista de Conjunto \d+ · /, '').replace(/^Módulo Zona Estar – /, '').replace(/^Vista (aérea )?(general |oblicua |media )?(de la |del |de )?/, ''); return u.charAt(0).toUpperCase() + u.slice(1); };
+    function updateNav() {
+      const it = mode === 'renders' ? renderItems[renderIdx] : camerasData[activeCamIdx];
+      document.getElementById('nav-title').textContent = it ? shortTitle(it.title) : '';
+    }
 
     function flyToCamera(idx) {
       if (!camerasData[idx]) return;
       activeCamIdx = idx;
       const c = camerasData[idx];
-      document.querySelectorAll('.cam-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
-      const fov = 2 * Math.atan(24 / (2 * (c.lens_mm || 35))) * (180 / Math.PI);
-      camera.fov = Math.max(25, Math.min(68, fov));
+      updateNav();
+      baseFov = Math.max(25, Math.min(68, 2 * Math.atan(24 / (2 * (c.lens_mm || 35))) * (180 / Math.PI)));
+      camera.fov = fitFov();
       camera.updateProjectionMatrix();
       anim = {
         t0: performance.now(), dur: 900,
@@ -760,39 +778,90 @@
       .then(r => r.json())
       .then(data => {
         camerasData = data.cameras || [];
-        const panel = document.getElementById('panel-cams');
-        const catNames = {
-          conjunto: 'Vistas de Conjunto (Topografía)',
-          aerea: 'Vistas Aéreas',
-          sendero: 'Senderos de Maicillo',
-          mobiliario: 'Módulos Banca',
-          pirca: 'Pircas AV 02',
-          bandejon: 'Bandejón Central',
-          hidraulica: 'Obras Hidráulicas',
-        };
-        let lastCat = null;
-        camerasData.forEach((c, idx) => {
-          if (c.category !== lastCat) {
-            const h = document.createElement('div'); h.className = 'cat-title';
-            h.textContent = catNames[c.category] || c.category;
-            panel.appendChild(h); lastCat = c.category;
-          }
-          const btn = document.createElement('button');
-          btn.className = 'cam-btn' + (idx === activeCamIdx ? ' active' : '');
-          btn.innerHTML = `<span class="cam-id">${c.id.replace('PUH_', '')}</span><span class="cam-label">${c.title}</span>`;
-          btn.addEventListener('click', () => flyToCamera(idx));
-          panel.appendChild(btn);
-        });
+        updateNav();
         if (camerasData[activeCamIdx]) {
+          camera.fov = fitFov(); camera.updateProjectionMatrix();
           camera.position.set(...camerasData[activeCamIdx].pos);
           controls.target.set(...camerasData[activeCamIdx].target);
           controls.update();
         }
       });
 
+    // -----------------------------------------------------------------------
+    // Vegetación 2D ilustrada: alzado que gira hacia la cámara y símbolo de planta en vistas cenitales
+    // -----------------------------------------------------------------------
+    const plantUniforms = { uCam: { value: new THREE.Vector3() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 } };
+    const PLANT_VERT_HEAD = `
+      attribute vec3 iPos; attribute vec4 iSize; attribute vec4 iEl; attribute vec4 iPl;
+      uniform vec3 uCam; uniform vec3 uSunD; uniform float uTime; varying float vPlan; varying float vTone;
+      vec3 pN; vec2 pUv;
+      vec3 plantPos(){
+        vec3 toC = PLANT_VIEW; float hl = max(length(toC.xz), 1e-3); float el = atan(toC.y, hl);
+        vec2 q = position.xy; float rnd = iSize.z; vPlan = step(1.0 + rnd * 0.1, el); vTone = 0.9 + 0.2 * fract(rnd * 7.31);
+        vec3 f = vec3(toC.x / hl, 0.0, toC.z / hl), r = vec3(f.z, 0.0, -f.x), p;
+        if (vPlan > 0.5) { float a = rnd * 6.2831; vec2 o = mat2(cos(a), sin(a), -sin(a), cos(a)) * vec2(q.x, 0.5 - q.y);
+          p = iPos + vec3(o.x * iSize.x * 1.08, iSize.y * iSize.w, o.y * iSize.x * 1.08); pUv = iPl.xy + (q + vec2(0.5, 0.0)) * iPl.zw; pN = vec3(0.0, 1.0, 0.0);
+        } else { float k = max(el, 0.0) * 0.6; vec3 u = vec3(0.0, cos(k), 0.0) - f * sin(k);
+          float sway = sin(uTime * 1.3 + iPos.x * 0.35 + iPos.z * 0.22) * q.y * q.y * 0.012 * iSize.y;
+          p = iPos + r * (q.x * iSize.x + sway) + u * (q.y * iSize.y); float fx = fract(rnd * 3.7) > 0.5 ? q.x : -q.x;
+          pUv = iEl.xy + vec2(fx + 0.5, q.y) * iEl.zw; pN = normalize(vec3(0.0, 0.8, 0.0) + f * 0.45); }
+        if (PLANT_HIDE && distance(uCam, iPos + vec3(0.0, iSize.y * 0.6, 0.0)) < iSize.x * 0.55) p = vec3(0.0, -9999.0, 0.0);
+        return p; }`;
+    const ALPHA_FRAG = `{ vec2 ts = vMapUv * vec2(textureSize(map, 0)); vec2 dx = dFdx(ts), dy = dFdy(ts); float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); diffuseColor.a *= 1.0 + lod * 0.28; }`;
+    function plantShader(viewExpr, isDepth) {
+      return (sh) => {
+        Object.assign(sh.uniforms, plantUniforms);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + PLANT_VERT_HEAD.replace('PLANT_VIEW', viewExpr).replace('PLANT_HIDE', isDepth ? 'false' : 'true'))
+          .replace('#include <uv_vertex>', 'vec3 plantP = plantPos();\nvMapUv = pUv;')
+          .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = pN;')
+          .replace('#include <begin_vertex>', 'vec3 transformed = plantP;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPlan; varying float vTone;');
+        if (isDepth) sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', ALPHA_FRAG + '\nif (diffuseColor.a < 0.45) discard;');
+        else sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', ALPHA_FRAG + `
+          diffuseColor.rgb *= vTone;
+          diffuseColor.a = clamp((diffuseColor.a - 0.45) / max(fwidth(diffuseColor.a), 0.0001) + 0.5, 0.0, 1.0);
+          if (diffuseColor.a < 0.05) discard;`);
+      };
+    }
+    async function loadPlants() {
+      const [data, atlas] = await Promise.all([
+        fetch('./plantas.json').then(r => r.json()),
+        new THREE.TextureLoader().loadAsync('./plantas_atlas.webp'),
+      ]);
+      atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = Math.min(8, maxAniso);
+      const mat = new THREE.MeshLambertMaterial({ map: atlas, alphaToCoverage: true, side: THREE.DoubleSide });
+      mat.onBeforeCompile = plantShader('uCam - iPos', false);
+      const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: atlas, side: THREE.DoubleSide });
+      depth.onBeforeCompile = plantShader('uSunD', true);
+      for (const tree of [true, false]) {
+        const list = data.plantas.filter(p => data.especies[p[0]].arbol === tree);
+        const g = new THREE.InstancedBufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+        g.setIndex([0, 1, 2, 0, 2, 3]);
+        const P = new Float32Array(list.length * 3), S = new Float32Array(list.length * 4), E = new Float32Array(list.length * 4), L = new Float32Array(list.length * 4);
+        const rnd = seededRand(tree ? 5 : 9);
+        list.forEach((p, i) => {
+          const sp = data.especies[p[0]], r = rnd();
+          P.set([p[1], p[2], p[3]], i * 3); S.set([sp.w * p[4], sp.h * p[4], r, tree ? 0.62 : 0.4], i * 4);
+          E.set(sp.el[r < 0.5 ? 0 : 1], i * 4); L.set(sp.pl, i * 4);
+        });
+        g.setAttribute('iPos', new THREE.InstancedBufferAttribute(P, 3)); g.setAttribute('iSize', new THREE.InstancedBufferAttribute(S, 4));
+        g.setAttribute('iEl', new THREE.InstancedBufferAttribute(E, 4)); g.setAttribute('iPl', new THREE.InstancedBufferAttribute(L, 4));
+        const mesh = new THREE.Mesh(g, mat);
+        mesh.name = tree ? 'Arboles_2D' : 'Sotobosque_2D';
+        mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false; mesh.customDepthMaterial = depth;
+        scene.add(mesh);
+        layerBuckets[tree ? 'Árboles' : 'Arbustos, Hierbas y Suculentas'].push(mesh);
+      }
+      buildNightLightsFromPositions(data.luminarias.map(l => ({ x: l[0], y: l[1], z: l[2], rot: l[3] })));
+    }
+
     // Load Split GLBs
     const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    dracoLoader.setDecoderPath('./lib/');
+    dracoLoader.setDecoderConfig({ type: 'js' });
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 
@@ -802,9 +871,6 @@
 
     function registerScene(gltfScene, isBase) {
       scene.add(gltfScene);
-      const lampCoords = [];
-      let aromoIdx = 0;
-
       gltfScene.traverse((obj) => {
         if (obj.isMesh) {
           const cat = classifyNode(obj);
@@ -812,11 +878,12 @@
           if (isBase) {
             applyRealisticMaterial(obj);
             obj.receiveShadow = true;
-            obj.castShadow = obj.name.includes('Pircas') || obj.name.includes('Atravieso') || obj.name.includes('Solera');
+            obj.castShadow = obj.name.includes('Pircas') || obj.name.includes('Atravieso');
           } else {
             obj.castShadow = true;
             obj.receiveShadow = true;
-            // Aplicar colores y texturas botánicas reales (corrige vegetación blanca!)
+            const mk = Object.keys(pbrMaterials.modulo).find(k => (obj.name + ' ' + (obj.parent?.name || '')).includes('banca_' + k));
+            if (mk) { obj.material = pbrMaterials.modulo[mk]; return; }
             if (Array.isArray(obj.material)) {
               obj.material = obj.material.map(styleBotanicalMaterial);
             } else {
@@ -824,35 +891,22 @@
             }
           }
         }
-        // Recoger posiciones reales de Aromos del Bandejón Central (1 cada 2) + Módulos Banca para colocar luminarias nocturnas
-        if (!isBase && obj.parent === gltfScene) {
-          const ln = (obj.name || '').toLowerCase();
-          if (ln.includes('aromo')) {
-            aromoIdx++;
-            if (aromoIdx % 2 === 0) {
-              lampCoords.push({ x: obj.position.x + 2.5, y: obj.position.y, z: obj.position.z, rot: obj.rotation.y });
-            }
-          } else if (ln.includes('modulo_banca')) {
-            lampCoords.push({ x: obj.position.x, y: obj.position.y, z: obj.position.z, rot: obj.rotation.y });
-          }
-        }
       });
 
-      if (!isBase && lampCoords.length > 0) {
-        buildNightLightsFromPositions(lampCoords);
-      }
     }
 
     loader.load(
-      './puh_base.glb',
+      './puh_base.glb?v=2',
       (gltfBase) => {
         registerScene(gltfBase.scene, true);
         barFill.style.width = '75%';
-        loaderPct.textContent = '75% · Cargando vegetación botánica y luminarias...';
+        loaderPct.textContent = '75% · Cargando vegetación ilustrada y luminarias...';
         loader.load(
-          './puh_plantas.glb',
-          (gltfPlantas) => {
-            registerScene(gltfPlantas.scene, false);
+          './puh_mobiliario.glb',
+          async (gltfMob) => {
+            registerScene(gltfMob.scene, false);
+            layerBuckets['Señalética (opcional)'].forEach(o => { o.visible = false; });
+            try { await Promise.all([loadPlants(), loadEdges()]); } catch (e) { console.error(e); }
             barFill.style.width = '100%';
             loaderPct.textContent = '100%';
             setTimeout(() => loaderEl.classList.add('hidden'), 220);
@@ -902,106 +956,69 @@
       });
     });
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
-      });
-    });
-    document.getElementById('toggle-ui').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('collapsed');
-    });
+    // Navegación: la misma barra sirve para las cámaras de la maqueta y para los renders
+    const $ = (id) => document.getElementById(id);
+    function setMode(m) {
+      mode = m;
+      const r = m === 'renders';
+      $('tab-3d').setAttribute('aria-selected', String(!r)); $('tab-renders').setAttribute('aria-selected', String(r));
+      $('renders').hidden = !r; $('btn-opts').hidden = r; toggleOpts(false);
+      if (r) showRender(renderIdx); else updateNav();
+    }
+    function toggleOpts(on) { $('opts').hidden = !on; $('btn-opts').setAttribute('aria-expanded', String(on)); }
+    function showRender(i) {
+      if (!renderItems.length) return updateNav();
+      renderIdx = (i + renderItems.length) % renderItems.length;
+      const it = renderItems[renderIdx], img = $('render-img');
+      if (img.dataset.src !== it.src) { img.dataset.src = it.src; img.style.opacity = 0.25; img.onload = () => { img.style.opacity = 1; }; img.src = it.src; }
+      img.alt = it.title;
+      for (const k of [1, -1]) new Image().src = renderItems[(renderIdx + k + renderItems.length) % renderItems.length].src;
+      updateNav();
+    }
+    function step(d) {
+      if (mode === 'renders') showRender(renderIdx + d);
+      else if (camerasData.length) flyToCamera((activeCamIdx + d + camerasData.length) % camerasData.length);
+    }
+    $('tab-3d').addEventListener('click', () => setMode('3d'));
+    $('tab-renders').addEventListener('click', () => setMode('renders'));
+    $('nav-prev').addEventListener('click', () => step(-1));
+    $('nav-next').addEventListener('click', () => step(1));
+    $('btn-opts').addEventListener('click', () => toggleOpts($('opts').hidden));
+    renderer.domElement.addEventListener('pointerdown', () => toggleOpts(false));
+    $('btn-qr').addEventListener('click', () => { $('qr').hidden = false; $('qr-close').focus(); });
+    $('qr-close').addEventListener('click', () => { $('qr').hidden = true; });
+    // Deslizar con el dedo entre renders
+    let touchX = null;
+    $('renders').addEventListener('touchstart', (e) => { touchX = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    $('renders').addEventListener('touchend', (e) => { if (touchX === null) return; const dx = e.changedTouches[0].clientX - touchX; touchX = null; if (Math.abs(dx) > 45) step(dx < 0 ? 1 : -1); });
+    fetch('./galeria/galeria.json').then(r => r.json()).then(d => { renderItems = d.items || []; if (mode === 'renders') showRender(0); }).catch(() => {});
+
     document.getElementById('toggle-shadows').addEventListener('change', (e) => {
       sun.castShadow = e.target.checked;
       renderer.shadowMap.enabled = e.target.checked;
     });
 
-    // Galería de Renders IA + Lightbox + QR Modal
-    let galleryItems = [];
-    let filteredGallery = [];
-    let lbIndex = 0;
-    const lbEl = document.getElementById('lightbox');
-    const lbImg = document.getElementById('lb-img');
-    const lbTitle = document.getElementById('lb-title');
-
-    function openLightbox(idx) {
-      if (!filteredGallery[idx]) return;
-      lbIndex = idx;
-      const it = filteredGallery[idx];
-      lbImg.src = it.src;
-      lbTitle.textContent = `${idx + 1} / ${filteredGallery.length} · ${it.title}`;
-      document.getElementById('lb-prev').style.display = '';
-      document.getElementById('lb-next').style.display = '';
-      lbEl.classList.add('open');
-    }
-
-    function renderGalleryGrid(filter) {
-      filteredGallery = filter === 'all' ? galleryItems : galleryItems.filter(it => it.category === filter);
-      const grid = document.getElementById('gal-grid');
-      grid.innerHTML = '';
-      filteredGallery.forEach((it, idx) => {
-        const card = document.createElement('div');
-        card.className = 'gal-card';
-        card.innerHTML = `<img src="${it.src}" loading="lazy" alt="${it.title}" /><div class="gal-cap"><div class="gal-tag">${it.category}</div>${it.title}</div>`;
-        card.addEventListener('click', () => openLightbox(idx));
-        grid.appendChild(card);
-      });
-    }
-
-    fetch('./galeria/galeria.json')
-      .then(r => r.json())
-      .then(data => {
-        galleryItems = data.items || [];
-        renderGalleryGrid('all');
-      })
-      .catch(() => {});
-
-    document.querySelectorAll('.gal-fbtn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.gal-fbtn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        renderGalleryGrid(btn.dataset.gf);
-      });
-    });
-
-    document.getElementById('lb-close').addEventListener('click', () => lbEl.classList.remove('open'));
-    lbEl.addEventListener('click', (e) => { if (e.target === lbEl) lbEl.classList.remove('open'); });
-    document.getElementById('lb-prev').addEventListener('click', () => openLightbox((lbIndex - 1 + filteredGallery.length) % filteredGallery.length));
-    document.getElementById('lb-next').addEventListener('click', () => openLightbox((lbIndex + 1) % filteredGallery.length));
-
-    document.getElementById('btn-qr').addEventListener('click', () => {
-      lbImg.src = './qr_visor_3d.png';
-      lbTitle.textContent = 'Escanea el QR para abrir el Visor 3D en tu celular o tablet';
-      document.getElementById('lb-prev').style.display = 'none';
-      document.getElementById('lb-next').style.display = 'none';
-      lbEl.classList.add('open');
-    });
-
     window.addEventListener('keydown', (e) => {
-      if (lbEl.classList.contains('open')) {
-        if (e.key === 'Escape') lbEl.classList.remove('open');
-        if (e.key === 'ArrowRight' && filteredGallery.length) openLightbox((lbIndex + 1) % filteredGallery.length);
-        if (e.key === 'ArrowLeft' && filteredGallery.length) openLightbox((lbIndex - 1 + filteredGallery.length) % filteredGallery.length);
-        return;
-      }
-      if (!camerasData.length) return;
-      if (e.key === 'ArrowRight') flyToCamera((activeCamIdx + 1) % camerasData.length);
-      if (e.key === 'ArrowLeft') flyToCamera((activeCamIdx - 1 + camerasData.length) % camerasData.length);
+      if (e.key === 'Escape') { $('qr').hidden = true; toggleOpts(false); return; }
+      if (e.target.matches?.('input') || !$('qr').hidden) return;
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'ArrowLeft') step(-1);
     });
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
+      camera.fov = fitFov();
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    const snap = new THREE.Vector3();
     let lastTime = performance.now();
     function animate() {
       requestAnimationFrame(animate);
       const now = performance.now();
       const dt = Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
+      if (mode === 'renders') return; // la maqueta descansa mientras se ven los renders
 
       if (playingTime) {
         currentHour = (currentHour + dt * 1.4) % 24.0;
@@ -1018,16 +1035,23 @@
       controls.update();
 
       const dist = camera.position.distanceTo(controls.target);
-      const frustum = THREE.MathUtils.clamp(dist * 0.95, 55, 750);
-      if (Math.abs(sun.shadow.camera.right - frustum) > 5) {
-        sun.shadow.camera.left = -frustum;
-        sun.shadow.camera.right = frustum;
-        sun.shadow.camera.top = frustum;
-        sun.shadow.camera.bottom = -frustum;
-        sun.shadow.camera.updateProjectionMatrix();
+      const near = THREE.MathUtils.clamp(dist * 0.004, 0.3, 6);
+      if (Math.abs(camera.near - near) > near * 0.1) { camera.near = near; camera.updateProjectionMatrix(); }
+      const frustum = THREE.MathUtils.clamp(dist * 0.75, 45, 700);
+      const sc = sun.shadow.camera;
+      if (Math.abs(sc.right - frustum) > frustum * 0.04) {
+        sc.left = -frustum; sc.right = frustum; sc.top = frustum; sc.bottom = -frustum;
+        sc.updateProjectionMatrix();
       }
-      sun.target.position.copy(controls.target);
-      sun.position.copy(controls.target).addScaledVector(sunDir, 900);
+      sun.shadow.normalBias = 0.03 + sc.right * 0.0009;
+      const texel = (2 * sc.right) / sun.shadow.mapSize.x;
+      snap.copy(controls.target); snap.x = Math.round(snap.x / texel) * texel; snap.z = Math.round(snap.z / texel) * texel;
+      sun.target.position.copy(snap);
+      sun.position.copy(snap).addScaledVector(sunDir, 1500);
+      assignLamps();
+      plantUniforms.uCam.value.copy(camera.position);
+      plantUniforms.uSunD.value.copy(sunDir);
+      plantUniforms.uTime.value = now / 1000;
 
       renderer.render(scene, camera);
     }
