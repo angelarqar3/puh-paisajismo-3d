@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PUH Las Compañías · Visor 3D Paisajismo</title>
-  <meta name="claude:search" content="Visor 3D interactivo del paisajismo de PUH Las Compañías: maqueta con vías, ciclovías, áreas verdes y vegetación nativa ilustrada en 2D. Permite recorrer 30 cámaras, activar capas, cambiar la hora del día y ver una galería de renders." />
+  <meta name="claude:search" content="Visor 3D interactivo del paisajismo de PUH Las Compañías: maqueta con vías, ciclovías, áreas verdes y vegetación nativa ilustrada en 2D. Permite recorrer 8 vistas, activar capas, cambiar la hora del día y ver una galería de renders." />
   <style>
     :root {
       --bg: rgba(16, 20, 26, 0.86);
@@ -700,7 +700,7 @@
         .replace('#include <normal_fragment_maps>', '{ vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float fd = 1.0 - smoothstep(30.0, 140.0, length(vViewPosition)); nW = normalize(nW + vec3(gN.x, 0.0, gN.y) * 1.15 * fd); normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }');
     };
     pbrMaterials.pircaPiedra = std('pirca', 1, 0.55, { vertexColors: true });
-    pbrMaterials.pircaNucleo = new THREE.MeshStandardMaterial({ color: 0x5b4c3d, roughness: 1, side: THREE.DoubleSide });
+    pbrMaterials.pircaNucleo = new THREE.MeshStandardMaterial({ color: 0x85735d, roughness: 1, side: THREE.DoubleSide });
     // Rocas procedurales: icosaedros deformados con ruido, agrupados junto a los senderos
     async function loadRocks() {
       const d = await fetch('./rocas.json').then(r => r.json()), n = d.length / 5, V = 4, o = new THREE.Object3D(), mat = std('pirca', 1, 1.4);
@@ -842,7 +842,7 @@
       };
     }
 
-    fetch('./cameras_web.json')
+    fetch('./cameras_web.json?v=5')
       .then(r => r.json())
       .then(data => {
         camerasData = data.cameras || [];
@@ -893,8 +893,8 @@
     }
     async function loadPlants() {
       const [data, atlas] = await Promise.all([
-        fetch('./plantas.json').then(r => r.json()),
-        new THREE.TextureLoader().loadAsync('./plantas_atlas.webp'),
+        fetch('./plantas.json?v=5').then(r => r.json()),
+        new THREE.TextureLoader().loadAsync('./plantas_atlas.webp?v=5'),
       ]);
       atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = Math.min(8, maxAniso);
       const mat = new THREE.MeshLambertMaterial({ map: atlas, alphaToCoverage: true, side: THREE.DoubleSide });
@@ -964,7 +964,7 @@
     }
 
     loader.load(
-      './puh_base.glb?v=4',
+      './puh_base.glb?v=5',
       (gltfBase) => {
         registerScene(gltfBase.scene, true);
         barFill.style.width = '75%';
